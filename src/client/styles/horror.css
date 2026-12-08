@@ -1,0 +1,978 @@
+/* ═════════════════════════ Horror lobby theme ═════════════════════════
+ * Skins the lobby (and loading screen) with Kenney CC0 UI art (src/assets/ui):
+ * parchment scrolls, parchment buttons in Cinzel ink, ribboned plaques, and a pixel-art magic wand cursor.
+ * Layout (grid areas, sizes per viewport variant) stays in global.css — this file only re-skins.
+ */
+html .lobby,
+html .loading-screen {
+  --gold: #d9c69c;
+  --gold-hi: #f3e7c6;
+  --border: rgba(201, 179, 143, 0.28);
+  --border-strong: rgba(201, 179, 143, 0.6);
+  --blood: #b3201f;
+  --blood-hi: #e2453a;
+  --blood-dark: #4a0708;
+  --ghoul: #9fe07a;
+  --arcane: #9fe07a;
+  --emerald: #9fe07a;
+  --violet: #b3201f;
+  --text: #e9dfcf;
+  --muted: #9b8c7a;
+  color: var(--text);
+  font-synthesis: none;
+}
+
+/* Magic wand cursor everywhere (hotspot = the glowing tip); brighter, sparkling wand over anything clickable */
+html,
+html *,
+html canvas {
+  cursor: url("../assets/ui/cursor-wand.png") 4 4, auto;
+}
+html :is(button, a, label, select, summary, [role="button"], [role="radio"], [role="tab"]):not(:disabled),
+html :is(button, a, label, [role="button"], [role="radio"]):not(:disabled) * {
+  cursor: url("../assets/ui/cursor-wand-hover.png") 4 4, pointer;
+}
+html :is(input[type="text"], input:not([type]), input[inputmode], textarea) {
+  cursor: text;
+}
+html :disabled {
+  cursor: url("../assets/ui/cursor-wand.png") 4 4, not-allowed;
+}
+
+/* ── Backdrop: blood moon, storm, graveyard ── */
+html .lobby-bg {
+  background:
+    radial-gradient(900px 500px at 50% 80%, color-mix(in srgb, var(--aura) 14%, transparent), transparent 65%),
+    radial-gradient(1000px 640px at 76% 6%, rgba(150, 14, 14, 0.42), transparent 60%),
+    radial-gradient(1300px 420px at 50% 108%, rgba(80, 190, 60, 0.3), transparent 62%),
+    radial-gradient(600px 400px at 4% 70%, rgba(60, 150, 40, 0.14), transparent 65%),
+    linear-gradient(180deg, #140405 0%, #170607 38%, #060a05 100%);
+}
+html .lobby-bg .moon {
+  background: radial-gradient(circle at 38% 36%, #ff9a7a, #c4281d 52%, #6e0b0b 100%);
+  box-shadow:
+    0 0 60px 14px rgba(200, 30, 20, 0.45),
+    0 0 220px 80px rgba(150, 10, 10, 0.25);
+  opacity: 0.95;
+  overflow: hidden;
+}
+html .moon-cloud {
+  position: absolute;
+  height: 18%;
+  border-radius: 999px;
+  background: rgba(14, 4, 5, 0.6);
+  filter: blur(4px);
+  animation: cloud-pass 22s linear infinite;
+}
+html .moon-cloud.c1 {
+  top: 34%;
+  width: 140%;
+}
+html .moon-cloud.c2 {
+  top: 66%;
+  width: 90%;
+  animation-duration: 31s;
+  animation-delay: -12s;
+}
+@keyframes cloud-pass {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+
+html .lightning {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(1200px 700px at 30% 0%, rgba(255, 230, 230, 0.55), transparent 60%);
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: lightning 11s infinite;
+  pointer-events: none;
+}
+@keyframes lightning {
+  0%,
+  86%,
+  100% {
+    opacity: 0;
+  }
+  87% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.1;
+  }
+  89.5% {
+    opacity: 0.7;
+  }
+  92% {
+    opacity: 0;
+  }
+}
+
+html .bats {
+  position: absolute;
+  inset: 0 0 40% 0;
+  pointer-events: none;
+}
+html .bat {
+  position: absolute;
+  left: -40px;
+  fill: #070203;
+  filter: drop-shadow(0 0 2px rgba(200, 30, 20, 0.4));
+  animation: bat-fly linear infinite;
+}
+html .bat path {
+  transform-origin: 50% 50%;
+  animation: bat-flap 0.28s ease-in-out infinite alternate;
+}
+@keyframes bat-fly {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(28vw, -24px);
+  }
+  50% {
+    transform: translate(55vw, 18px);
+  }
+  75% {
+    transform: translate(82vw, -12px);
+  }
+  100% {
+    transform: translate(110vw, 10px);
+  }
+}
+@keyframes bat-flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.35);
+  }
+}
+
+html .lobby-bg .castle-far {
+  fill: #1c0809;
+}
+html .lobby-bg .castle-near {
+  fill: #0e0405;
+}
+html .lobby .windows rect {
+  fill: #b8ff7a;
+  filter: drop-shadow(0 0 6px #5dd13a);
+}
+html .graveyard {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 26%;
+}
+html .graveyard .ground,
+html .graveyard .tombs {
+  fill: #030503;
+  filter: drop-shadow(0 -1px 0 rgba(140, 230, 100, 0.35));
+}
+html .dead-tree path {
+  fill: none;
+  stroke: #050102;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+html .lobby-bg .fog {
+  background: radial-gradient(ellipse at center, rgba(110, 220, 80, 0.2), transparent 65%);
+}
+html .lobby-bg .fog.f2 {
+  background: radial-gradient(ellipse at center, rgba(170, 20, 20, 0.22), transparent 65%);
+}
+html .lobby-bg .embers span {
+  background: #c9b3a3;
+  box-shadow: 0 0 4px rgba(226, 69, 58, 0.7);
+}
+html .lobby-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.78) 100%);
+  pointer-events: none;
+}
+
+/* ═══ Painted UI (CC0 art: parchment scroll, wood panels, ribboned plaque — see assets/ui/LICENSE.md) ═══ */
+
+/* ── Title on a ribboned plaque ── */
+html .lobby .lobby-title {
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+html .lobby .lobby-title .logo {
+  display: none;
+}
+html .lobby .lobby-title h1 {
+  font-family: var(--font-horror);
+  font-weight: 400;
+  font-size: clamp(24px, 2.6vw, 40px);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  padding: 0.2em 0.15em 0.34em;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 2.6em;
+  border-image: url("../assets/ui/plaque.png") 0 120 fill / 0 2.6em stretch;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #ff4a3a;
+  text-shadow: 0 2px 0 #1a0000, 0 0 2px #000, 0 0 14px rgba(255, 40, 20, 0.6);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7));
+}
+html .lobby--phone .lobby-title h1 {
+  font-size: 19px;
+}
+html .lobby .lobby-title p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-style: italic;
+  color: #d9c9b0;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* ── Dark wood: profile card & resource pills ── */
+html .lobby .lobby-profile {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 15px;
+  border-image: url("../assets/ui/wood-panel.png") 30 fill / 15px stretch;
+  background: none;
+  clip-path: none;
+  border-radius: 0;
+  padding: 2px 8px 2px 2px;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.7));
+}
+html .lobby--phone .lobby-profile,
+html .lobby--short .lobby-profile {
+  border-width: 10px;
+  border-image-width: 10px;
+}
+html .lobby .lp-name {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--gold-hi);
+}
+html .lobby .lp-badge {
+  border-radius: 2px;
+  background: var(--blood);
+  color: #fbe9d6;
+  font-family: var(--font-ui);
+}
+html .lobby .lp-title {
+  font-family: var(--font-body);
+  color: #e39a7a;
+}
+html .lobby .lp-xp,
+html .loading-screen .loading-bar {
+  border-radius: 999px;
+  background: #140806;
+  box-shadow: inset 0 1px 3px #000, 0 0 0 1px rgba(233, 196, 106, 0.35);
+}
+html .lobby .lp-xp-fill,
+html .loading-screen .loading-fill {
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--blood-hi), var(--blood) 60%, var(--blood-dark));
+  box-shadow: 0 0 8px rgba(226, 69, 58, 0.6);
+}
+html .lobby .res-pill {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 16px;
+  border-image: url("../assets/ui/wood-pill.png") 0 40 fill / 0 16px stretch;
+  background: none;
+  clip-path: none;
+  padding: 6px 4px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  color: var(--gold-hi);
+}
+html .lobby--phone .res-pill {
+  padding: 2px 2px;
+  border-width: 0 12px;
+  border-image-width: 0 12px;
+}
+html .lobby .res-icon {
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.4) !important;
+}
+
+/* ═══ One button theme for the whole game: aged parchment, Cinzel ink ═══
+ * Every button is a scrap of burnt parchment with sepia ink. Variants only change the ink and rim:
+ *   default  sepia ink                                   (Lobby, Info, menu, Inspect, Hint…)
+ *   primary  blood-red ink + rim                         (START, New Dungeon, Cast, Generate next…)
+ *   chosen   darker, scorched paper + eerie green glow   (selected spell / tab / seed / open menu)
+ *   round    circular scraps                              (arrows, ?, ✕, touch buttons)
+ */
+html:root {
+  --btn-ink: #2b180a;
+  --btn-paper: radial-gradient(circle, #f2e2ba 20%, #d4b475 75%, #a88246 100%);
+  --btn-paper-hover: radial-gradient(circle, #f7ebd0 25%, #dcc084 80%, #b58e50 100%);
+  --btn-paper-chosen: radial-gradient(circle, #ead39c 15%, #c49a55 70%, #7e5626 100%);
+  --btn-shadow: inset 0 0 18px rgba(74, 44, 17, 0.75), inset 0 0 4px rgba(30, 15, 5, 0.9), 0 8px 20px rgba(0, 0, 0, 0.8);
+  --btn-shadow-hover: inset 0 0 14px rgba(74, 44, 17, 0.6), 0 12px 25px rgba(0, 0, 0, 0.9), 0 0 15px rgba(130, 180, 110, 0.25);
+  --btn-shadow-active: inset 0 0 22px rgba(45, 25, 8, 0.9), 0 4px 10px rgba(0, 0, 0, 0.9);
+}
+html:root :is(.ghost-btn, .primary-btn, .cast-btn, .menu-btn, .start-btn, .seed-toggle button, .spell-card, .sb-spell, .tab-bar button, .stage-arrow, .res-btn, .drawer-close, .touch-btn) {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #5c3a18;
+  border-image: none;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  background: var(--btn-paper);
+  box-shadow: var(--btn-shadow);
+  clip-path: none;
+  filter: none;
+  color: var(--btn-ink);
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: all 0.25s ease;
+}
+/* subtle paper grain */
+html:root :is(.ghost-btn, .primary-btn, .cast-btn, .menu-btn, .start-btn, .seed-toggle button, .spell-card, .sb-spell, .tab-bar button, .stage-arrow, .res-btn, .drawer-close, .touch-btn)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: repeating-radial-gradient(circle at 0 0, transparent 0, rgba(92, 58, 24, 0.06) 2px, transparent 4px);
+  pointer-events: none;
+}
+html:root :is(.ghost-btn, .primary-btn, .cast-btn, .menu-btn, .start-btn, .seed-toggle button, .spell-card, .sb-spell, .tab-bar button, .stage-arrow, .res-btn, .drawer-close, .touch-btn)::after {
+  display: none;
+}
+html:root :is(.ghost-btn, .primary-btn, .cast-btn, .menu-btn, .start-btn, .seed-toggle button, .spell-card, .sb-spell, .tab-bar button, .stage-arrow, .res-btn, .drawer-close, .touch-btn):hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  background: var(--btn-paper-hover);
+  box-shadow: var(--btn-shadow-hover);
+  filter: none;
+}
+html:root :is(.ghost-btn, .primary-btn, .cast-btn, .menu-btn, .start-btn, .seed-toggle button, .spell-card, .sb-spell, .tab-bar button, .stage-arrow, .res-btn, .drawer-close, .touch-btn):active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+  box-shadow: var(--btn-shadow-active);
+}
+html:root :is(.ghost-btn, .primary-btn, .cast-btn, .start-btn, .touch-btn):disabled {
+  filter: grayscale(0.8) brightness(0.55);
+  cursor: not-allowed;
+}
+
+/* primary actions: blood-red ink and rim */
+html:root :is(.primary-btn, .cast-btn, .start-btn, .ghost-btn.danger) {
+  border-color: #6a0c08;
+  color: #7a0c08;
+}
+/* chosen: scorched paper, blood rim, eerie green glow */
+html:root :is(.menu-btn.active, .seed-toggle button.on, .spell-card.selected, .sb-spell.selected, .tab-bar button.on) {
+  border-color: #8a1010;
+  background: var(--btn-paper-chosen);
+  color: #4a0805;
+  box-shadow: inset 0 0 16px rgba(60, 20, 5, 0.85), 0 6px 16px rgba(0, 0, 0, 0.8), 0 0 12px rgba(130, 200, 100, 0.45);
+}
+
+/* ── per-button content on paper: everything in dark ink ── */
+html:root :is(.menu-btn, .spell-card, .sb-spell, .ghost-btn, .primary-btn, .cast-btn) :is(span, div, b) {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+html:root .lobby .menu-btn {
+  padding: 6px 12px 6px 8px;
+}
+html:root .lobby .menu-icon {
+  width: 30px;
+  height: 30px;
+  background: none;
+  color: #6a0c08;
+  font-size: 20px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+html:root .lobby .menu-label {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--btn-ink);
+}
+html:root .lobby--phone .menu-btn,
+html:root .lobby--short .menu-btn {
+  padding: 4px 2px;
+  border-radius: 40px 8px 36px 8px / 8px 36px 8px 40px;
+}
+html:root .lobby--phone .menu-label,
+html:root .lobby--short .menu-label {
+  font-size: 8.5px;
+  letter-spacing: 0.5px;
+}
+html:root .lobby--phone .menu-icon,
+html:root .lobby--short .menu-icon {
+  width: 22px;
+  height: 22px;
+  font-size: 15px;
+}
+html:root .seed-toggle {
+  gap: 8px;
+}
+html:root .seed-toggle button {
+  padding: 7px 6px;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+}
+html:root .lobby .drawer .ghost-btn,
+html:root .modal :is(.primary-btn, .ghost-btn),
+html:root .gs-top :is(.ghost-btn, .primary-btn) {
+  padding: 8px 18px;
+  font-size: 12px;
+}
+html:root .gs-new .sparkle,
+html:root .primary-btn .sparkle {
+  color: #7a0c08;
+}
+/* spell cards (desktop/tablet spellbook) */
+html:root body .spell-card {
+  padding: 6px 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+html:root .spell-card .spell-name {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--btn-ink);
+}
+html:root .spell-card.selected .spell-name {
+  color: #4a0805;
+}
+html:root .spell-card .spell-ability {
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  color: #5a3a1e;
+}
+html:root .spell-card kbd {
+  background: rgba(255, 240, 210, 0.6);
+  border-color: rgba(92, 58, 24, 0.5);
+  color: var(--btn-ink);
+}
+html:root :is(.spell-card .spell-glyph, .sb-glyph) {
+  text-shadow: 0 0 2px #000, 0 0 6px var(--spell);
+}
+html:root .spell-card .spell-glyph {
+  background: #2b180a;
+}
+/* phone spell bar */
+html:root body .sb-spell {
+  padding: 4px 2px;
+  border-radius: 40px 8px 36px 8px / 8px 36px 8px 40px;
+  letter-spacing: 0.5px;
+}
+html:root .sb-name {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  font-size: 8.5px;
+  color: var(--btn-ink);
+}
+/* info tabs */
+html:root .tab-bar {
+  gap: 6px;
+  padding: 8px 8px 2px;
+  border-bottom: 0;
+}
+html:root .tab-bar button {
+  padding: 6px 2px;
+  font-size: 10.5px;
+  letter-spacing: 1.5px;
+  border-radius: 120px 10px 110px 10px / 10px 110px 10px 120px;
+}
+html:root .tab-bar .tab-count {
+  background: rgba(43, 24, 10, 0.15);
+  color: #4a0805;
+}
+/* Cast button in the spellbook */
+html:root .cast-btn {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+html:root .cast-btn kbd {
+  background: rgba(255, 240, 210, 0.6);
+  color: var(--btn-ink);
+}
+
+/* ── Round parchment scraps: arrows, help, close, touch buttons ── */
+html:root body :is(.stage-arrow, .res-btn, .drawer-close, .touch-btn) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%;
+  letter-spacing: 0;
+  line-height: 1;
+}
+html:root .res-btn {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+}
+html:root .drawer-close {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+html:root body .stage-arrow {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  font-size: 28px;
+}
+html:root .lobby--phone .stage-arrow,
+html:root .lobby--short .stage-arrow {
+  width: 38px;
+  height: 38px;
+  font-size: 20px;
+}
+html:root .lobby--phone .res-btn {
+  display: none;
+}
+/* touch buttons: the spell colour stays on the glyph, ink everywhere else */
+html:root .touch-btn {
+  border: 2px solid #5c3a18 !important;
+  color: var(--btn-ink) !important;
+}
+html:root .touch-btn.cast {
+  border-color: #6a0c08 !important;
+}
+html:root .touch-btn .tb-label {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  color: #7a0c08;
+}
+
+/* ── START ── */
+html .lobby .start-btn {
+  overflow: visible;
+  padding: 10px 24px 8px;
+  animation: heartbeat 1.6s ease-in-out infinite;
+}
+html .lobby--phone .start-btn,
+html .lobby--short .start-btn {
+  padding: 6px 14px 5px;
+}
+html .lobby .start-btn:hover:not(:disabled) {
+  animation-duration: 0.8s;
+}
+html .lobby .start-btn:disabled {
+  animation: none;
+}
+html .lobby .start-main {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #7a0c08;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+html .lobby .start-sub {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #4a2c11;
+  opacity: 0.9;
+}
+html .start-drips {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: calc(100% + 10px);
+  height: 18px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 100%, #8c0f12 3px, transparent 3.5px) 6% 0 / 10px 100% no-repeat,
+    linear-gradient(#8c0f12, #8c0f12) calc(6% + 3.5px) 0 / 3px 72% no-repeat,
+    radial-gradient(circle at 50% 100%, #8c0f12 2.5px, transparent 3px) 38% 0 / 10px 60% no-repeat,
+    linear-gradient(#8c0f12, #8c0f12) calc(38% + 4px) 0 / 2px 40% no-repeat,
+    radial-gradient(circle at 50% 100%, #8c0f12 3.5px, transparent 4px) 71% 0 / 10px 100% no-repeat,
+    linear-gradient(#8c0f12, #8c0f12) calc(71% + 3px) 0 / 4px 76% no-repeat,
+    radial-gradient(circle at 50% 100%, #8c0f12 2px, transparent 2.5px) 92% 0 / 10px 45% no-repeat;
+  transform-origin: top;
+  animation: drip 3.2s ease-in infinite;
+}
+@keyframes drip {
+  0% {
+    transform: scaleY(0.4);
+  }
+  70% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(1.05);
+  }
+}
+@keyframes heartbeat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  10% {
+    transform: scale(1.035);
+  }
+  20% {
+    transform: scale(1.005);
+  }
+  30% {
+    transform: scale(1.03);
+  }
+}
+
+/* ── Hero name plaque ── */
+html .lobby .hero-plate {
+  padding: 0.25em 0.2em 0.4em;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 2.4em;
+  border-image: url("../assets/ui/plaque.png") 0 120 fill / 0 2.4em stretch;
+  background: none;
+  font-size: 15px;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7));
+}
+html .lobby--phone .hero-plate,
+html .lobby--short .hero-plate {
+  font-size: 12px;
+}
+html .lobby .hero-name {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.6em;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  color: #f6e2b8;
+  text-shadow: 0 2px 0 #000;
+}
+html .lobby .hero-title {
+  font-family: var(--font-body);
+  font-size: 1em;
+  color: #e39a7a;
+}
+html .lobby .hero-aura {
+  background: radial-gradient(circle, rgba(200, 20, 10, 0.35), transparent 65%);
+}
+html .lobby .platform-ring {
+  border-color: rgba(226, 69, 58, 0.65);
+  box-shadow: 0 0 22px rgba(200, 20, 10, 0.5), inset 0 0 18px rgba(200, 20, 10, 0.35);
+}
+html .lobby .platform-ring.inner {
+  border-color: rgba(159, 224, 122, 0.35);
+}
+
+/* ── Parchment scrolls: mode card & drawers (dark ink on old paper) ── */
+html .lobby .lobby-mode,
+html .lobby .drawer,
+html .modal {
+  --text: #3a2210;
+  --muted: #6e4a2a;
+  --gold: #7a1c10;
+  --gold-hi: #4a1208;
+  --arcane: #2f5a1c;
+  --emerald: #2f6a1c;
+  --border: rgba(90, 50, 20, 0.35);
+  --border-strong: rgba(122, 28, 16, 0.6);
+  color: var(--text);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 22px 13px;
+  border-image: url("../assets/ui/scroll.png") 44 26 fill / 22px 13px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.75));
+}
+html .lobby .lobby-mode {
+  padding: 2px 6px 4px;
+}
+html .lobby--phone .lobby-mode,
+html .lobby--short .lobby-mode {
+  border-width: 14px 9px;
+  border-image-width: 14px 9px;
+  padding: 0 4px;
+}
+html .lobby .mode-tag {
+  border-radius: 2px;
+  background: var(--blood);
+  color: #fbe9d6;
+  font-family: var(--font-ui);
+}
+html .lobby .mode-name {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+  color: #4a1208;
+}
+html .lobby .mode-map {
+  border-radius: 2px;
+  border: 2px solid #5a3416;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6);
+  filter: sepia(0.5) hue-rotate(-20deg) saturate(1.3) brightness(0.85);
+}
+html .lobby .mode-map-label {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+html .lobby .seed-input {
+  border-radius: 2px;
+  border: 2px solid #5a3416;
+  background: #f3e2bf;
+  color: #3a2210;
+  font-family: var(--font-ui);
+  font-size: 16px;
+}
+html .lobby .mode-rules {
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: #5a3a1e;
+}
+
+/* drawers */
+html .lobby .drawer-backdrop {
+  background: rgba(8, 0, 0, 0.6);
+}
+html .lobby .drawer {
+  top: 8px;
+  bottom: 8px;
+  left: 8px;
+  width: min(480px, calc(100vw - 16px));
+  border-width: 34px 18px;
+  border-image-width: 34px 18px;
+}
+html .lobby .drawer header {
+  justify-content: center;
+  position: relative;
+  border-bottom: 0;
+  padding: 6px 12px 10px;
+}
+html .lobby .drawer h2 {
+  padding: 0.18em 0.2em 0.32em;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 2.4em;
+  border-image: url("../assets/ui/plaque.png") 0 120 fill / 0 2.4em stretch;
+  font-family: var(--font-horror);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: #ff4a3a;
+  text-shadow: 0 2px 0 #1a0000, 0 0 2px #000;
+  white-space: nowrap;
+}
+html .lobby .drawer .drawer-close {
+  position: absolute;
+  right: 0;
+  top: 4px;
+}
+html .lobby .drawer-body {
+  padding: 8px 14px 14px;
+  scrollbar-color: rgba(90, 50, 20, 0.5) transparent;
+}
+html .lobby .drawer .muted {
+  color: var(--muted);
+}
+html .lobby .drawer .spell-name,
+html .lobby .drawer .hc-name,
+html .lobby .drawer .vault-name,
+html .lobby .drawer .panel-title,
+html .lobby .drawer .stat-label {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+html .lobby .drawer kbd {
+  border-radius: 2px;
+  border-color: rgba(90, 50, 20, 0.5);
+  background: rgba(255, 240, 210, 0.6);
+  color: #3a2210;
+  font-family: var(--font-ui);
+}
+/* hero cards: dark wooden panels on the parchment, light text */
+html .lobby .hero-card {
+  --text: #e9dfcf;
+  --muted: #b9a68c;
+  --gold-hi: #f3e7c6;
+  color: var(--text);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 14px;
+  border-image: url("../assets/ui/wood-panel.png") 30 fill / 14px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html .lobby .hero-card.selected {
+  filter: drop-shadow(0 0 6px #e9c46a) drop-shadow(0 0 2px #e9c46a);
+}
+html .lobby .hero-card .hc-title {
+  color: #e39a7a;
+}
+html .lobby .drawer .hc-badge {
+  border-radius: 2px;
+  background: var(--blood);
+  color: #fbe9d6;
+}
+html .lobby .drawer-spells li {
+  border-color: rgba(90, 50, 20, 0.25);
+  background: rgba(90, 50, 20, 0.08);
+}
+html .lobby .drawer .spell-glyph {
+  background: #2a1608;
+  border-radius: 50%;
+}
+html .lobby .drawer .spell-ability,
+html .lobby .drawer .ds-target {
+  color: var(--muted);
+}
+
+/* ── Tip ── */
+html .lobby .lobby-tip {
+  border-left-color: var(--blood);
+  background: linear-gradient(90deg, rgba(8, 3, 4, 0.9), transparent);
+  font-family: var(--font-body);
+  color: #d7c9b4;
+}
+html .lobby .tip-tag {
+  border-radius: 2px;
+  background: var(--blood);
+  color: #fbe9d6;
+  font-family: var(--font-ui);
+}
+
+/* ── Loading screen ── */
+html .loading-screen {
+  background:
+    radial-gradient(800px 500px at 50% 35%, rgba(150, 14, 14, 0.35), transparent 65%),
+    radial-gradient(1100px 380px at 50% 110%, rgba(80, 190, 60, 0.26), transparent 62%),
+    linear-gradient(180deg, #140405, #060a05);
+}
+html .loading-screen h1 {
+  font-family: var(--font-horror);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--blood-hi);
+  text-shadow: 0 3px 0 #000, 0 0 16px rgba(200, 20, 10, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .lightning,
+html .bat,
+html .bat path,
+html .moon-cloud,
+html .lobby .start-btn,
+html .start-drips {
+    animation: none;
+  }
+  html .bat {
+    display: none;
+  }
+}
+html .lobby .mode-map-label {
+  color: #f3e2bf;
+  text-shadow: 0 1px 2px #000;
+}
+html .lobby .drawer-body .panel-title {
+  display: none;
+}
+html .lobby--phone .res-btn {
+  display: none;
+}
+
+/* Blood splatter in the parchment's lower corner (fixed size, never stretched over text) */
+html .lobby .lobby-mode,
+html .modal {
+  position: relative;
+}
+html .lobby .lobby-mode::after,
+html .lobby .drawer::after,
+html .modal::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  bottom: -6px;
+  width: 70px;
+  height: 70px;
+  background: url("../assets/ui/blood-stain.png") center / contain no-repeat;
+  opacity: 0.8;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+html .lobby .lobby-mode::after {
+  width: 44px;
+  height: 44px;
+}
+
+/* touch joystick: iron-rimmed wooden base, gold-rimmed knob */
+html:root .joystick {
+  border: 0;
+  background: url("../assets/ui/round.png") center / 100% 100% no-repeat;
+  opacity: 0.85;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+}
+html:root .joystick-knob {
+  background: url("../assets/ui/round-gold.png") center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+
+/* ── Hall of Hunters (subreddit leaderboard) ── */
+html .lobby .rank-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+html .lobby .rank-list li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px dashed rgba(90, 50, 20, 0.35);
+  font-family: var(--font-ui);
+  font-size: 16px;
+}
+html .lobby .rank-list li:nth-child(-n + 3) .rank-pos {
+  color: #8a1010;
+  font-family: var(--font-horror);
+  font-size: 20px;
+}
+html .lobby .rank-list li.me {
+  background: rgba(122, 28, 16, 0.12);
+  font-weight: 700;
+}
+html .lobby .rank-pos {
+  font-family: var(--font-display);
+  color: #5a3a1e;
+}
+html .lobby .rank-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html .lobby .rank-xp {
+  color: #7a1c10;
+  font-weight: 700;
+}
+html .lobby .rank-me {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: #4a1208;
+}
+html .lobby .lp-name {
+  cursor: inherit;
+}

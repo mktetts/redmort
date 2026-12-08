@@ -1,0 +1,1690 @@
+/* ───────────── Relic puzzle (shared by HUD, journal, modal, lobby, victory) ───────────── */
+
+html:root .hx-puzzle {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+html:root .hx-board {
+  fill: rgba(8, 4, 4, 0.85);
+  stroke: rgba(179, 32, 31, 0.45);
+  stroke-width: 1.5;
+}
+html:root .hx-slot path {
+  fill: rgba(20, 8, 8, 0.75);
+  stroke: rgba(217, 198, 156, 0.35);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+html:root .hx-slot text {
+  fill: rgba(217, 198, 156, 0.4);
+  font: 700 26px var(--font-display);
+}
+html:root .hx-slot.next path {
+  fill: rgba(60, 120, 40, 0.18);
+  stroke: var(--arcane);
+  stroke-dasharray: 6 4;
+  animation: hx-next 1.6s ease-in-out infinite, hx-march 1.2s linear infinite;
+}
+html:root .hx-slot.next text {
+  fill: #f4ffe8;
+  animation: hx-next-text 1.6s ease-in-out infinite;
+}
+@keyframes hx-next {
+  0%, 100% { fill: rgba(40, 70, 30, 0.35); filter: drop-shadow(0 0 0 rgba(159, 224, 122, 0)); }
+  50% { fill: rgba(60, 110, 40, 0.5); filter: drop-shadow(0 0 6px rgba(159, 224, 122, 0.8)); }
+}
+@keyframes hx-march {
+  to { stroke-dashoffset: -20; }
+}
+@keyframes hx-next-text {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+html:root .hx-edge {
+  fill: none;
+  stroke: rgba(255, 233, 163, 0.35);
+  stroke-width: 1;
+}
+
+/* A newly found piece flies in from below, spins into its slot, then flashes. */
+html:root .hx-piece.arrive {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hx-arrive 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+html:root .hx-piece.arrive .hx-edge {
+  animation: hx-flash 1.6s ease-out 0.9s both;
+}
+@keyframes hx-arrive {
+  0% { opacity: 0; transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-r)) scale(0.5); }
+  25% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes hx-flash {
+  0% { stroke: #fff6c8; stroke-width: 6; filter: drop-shadow(0 0 10px #9fe07a); }
+  100% { stroke: rgba(255, 233, 163, 0.35); stroke-width: 1; filter: none; }
+}
+
+/* Whole: the seams fade and the picture glows. */
+html:root .hx-puzzle.whole .hx-edge {
+  animation: hx-seal 1.4s ease-out 0.4s both;
+}
+@keyframes hx-seal {
+  to { stroke-opacity: 0; }
+}
+html:root .hx-whole-glow {
+  pointer-events: none;
+  animation: hx-glow 2.6s ease-in-out 0.6s infinite;
+  opacity: 0;
+}
+@keyframes hx-glow {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.35; }
+}
+
+/* ───────────── Relic modal ───────────── */
+
+html:root .hx-modal {
+  width: min(420px, 100%);
+  /* Never scroll: the arriving shard flies in from outside the board, so clip instead of growing the scroll area. */
+  max-height: none;
+  overflow: visible;
+}
+html:root .hx-backdrop {
+  overflow: hidden;
+}
+/* Parchment modals scroll silently on tiny screens — no scrollbar. */
+html:root .modal {
+  scrollbar-width: none;
+}
+html:root .modal::-webkit-scrollbar {
+  display: none;
+}
+html:root .hx-kicker {
+  font: 700 10px var(--font-ui);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+html:root .hx-stage {
+  /* Leaves room for the heading, progress, hint and button so the modal always fits the screen. */
+  width: max(110px, min(280px, 70vw, calc(100dvh - 330px)));
+  margin: 14px auto 10px;
+}
+html:root .hx-modal.whole .hx-stage {
+  animation: hx-whole-pop 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) 0.3s both;
+}
+@keyframes hx-whole-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); filter: drop-shadow(0 0 30px rgba(159, 224, 122, 0.9)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 14px rgba(159, 224, 122, 0.45)); }
+}
+html:root .hx-progress {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+html:root .hx-progress b {
+  margin-left: 6px;
+  font: 700 15px var(--font-display);
+  color: var(--gold-hi);
+}
+html:root .hx-pip {
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(217, 198, 156, 0.4);
+  background: rgba(20, 8, 8, 0.8);
+  transition: background 0.4s, box-shadow 0.4s;
+}
+html:root .hx-pip.got {
+  border-color: #ffe9a3;
+  background: var(--arcane);
+  box-shadow: 0 0 8px rgba(159, 224, 122, 0.8);
+}
+html:root .hx-pip.new {
+  animation: hx-pip 0.8s ease-out 0.8s both;
+}
+html:root .hx-pip.next {
+  border-color: var(--arcane);
+  animation: hx-next-text 1.6s ease-in-out infinite;
+}
+@keyframes hx-pip {
+  0% { transform: rotate(45deg) scale(0.2); }
+  60% { transform: rotate(45deg) scale(1.6); }
+  100% { transform: rotate(45deg) scale(1); }
+}
+html:root .hx-next {
+  margin: 4px 0 6px;
+  font: 16px/1.4 var(--font-body);
+  color: var(--text);
+}
+html:root .hx-next.done {
+  color: var(--arcane);
+}
+html:root .hx-next-tag {
+  margin-right: 8px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: rgba(159, 224, 122, 0.15);
+  color: var(--arcane);
+  font: 700 10px var(--font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+html:root .hx-emoji {
+  font-size: 1.4em;
+  vertical-align: -0.15em;
+}
+
+/* ───────────── HUD mini-Relic & journal ───────────── */
+
+html:root .hud-relic {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px 4px 5px;
+  color: var(--gold-hi);
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+html:root .hud-relic .hx-puzzle {
+  width: 34px;
+}
+html:root .hud-relic:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 14px rgba(159, 224, 122, 0.45);
+}
+html:root .journal-puzzle {
+  display: block;
+  width: 120px;
+  margin: 0 auto 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+html:root .tag.got {
+  background: rgba(159, 224, 122, 0.15);
+  color: var(--arcane);
+}
+
+/* ───────────── Victory ───────────── */
+
+html:root .victory-relic {
+  width: 150px;
+  margin: 0 auto 6px;
+  filter: drop-shadow(0 0 16px rgba(159, 224, 122, 0.5));
+  animation: float 3s ease-in-out infinite;
+}
+
+/* ───────────── Lobby daily card ───────────── */
+
+html:root .daily-card .mode-tag {
+  background: rgba(179, 32, 31, 0.25);
+  color: #ff8a7a;
+}
+html:root .daily-puzzle {
+  display: block;
+  width: min(170px, 100%);
+  margin: 0 auto 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.2s, filter 0.2s;
+}
+html:root .daily-puzzle:hover {
+  transform: scale(1.04);
+  filter: drop-shadow(0 0 12px rgba(159, 224, 122, 0.5));
+}
+html:root .daily-puzzle-wait {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: rgba(20, 8, 8, 0.8);
+  animation: hx-next-text 1.4s ease-in-out infinite;
+}
+html:root .daily-status {
+  margin-bottom: 8px;
+  font: 700 13px var(--font-ui);
+  color: var(--gold-hi);
+  text-align: center;
+}
+html:root .daily-status b {
+  color: var(--arcane);
+}
+html:root .daily-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html:root .daily-note {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+}
+html:root .lobby--phone .daily-puzzle,
+html:root .lobby--short .daily-puzzle {
+  width: 96px;
+}
+
+/* ───────────── Other hunters' Relics ───────────── */
+
+html:root .hunt-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html:root .hunt-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px;
+  border-bottom: 1px dashed rgba(90, 50, 20, 0.35);
+}
+html:root .hunt-entry.done {
+  opacity: 0.7;
+}
+html:root .he-shards {
+  display: grid;
+  grid-template-columns: repeat(3, 10px);
+  gap: 3px;
+}
+html:root .he-shards i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid rgba(60, 30, 10, 0.6);
+  border-radius: 2px;
+  background: rgba(60, 30, 10, 0.15);
+}
+html:root .he-shards i.got {
+  border-color: #2e6a1e;
+  background: #4f9a32;
+}
+html:root .he-info {
+  flex: 1;
+  min-width: 0;
+}
+html:root .he-title {
+  overflow: hidden;
+  font: 700 15px var(--font-display);
+  color: #3a1a08;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html:root .lobby .drawer .he-info .muted {
+  font-size: 13px;
+  color: #6b4a2a;
+}
+html:root .lobby .drawer .hunt-entry .tag {
+  background: rgba(90, 50, 20, 0.15);
+  color: #5a3a1e;
+}
+html:root .lobby .drawer .hunt-entry .tag.got {
+  background: rgba(79, 154, 50, 0.18);
+  color: #2e6a1e;
+}
+html:root body .he-go {
+  padding: 6px 14px;
+}
+
+/* ───────────── Forge (draw your Relic) ───────────── */
+
+html:root .forge-modal {
+  width: min(980px, 100%);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+}
+html:root .forge-body {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 18px;
+  margin: 10px 0;
+  text-align: left;
+}
+/* As big as the screen allows, leaving room for the title, buttons and (on wide screens) the tools beside it. */
+html:root .forge-canvas {
+  flex: none;
+  width: min(620px, calc(100vw - 340px), calc(100dvh - 270px));
+  min-width: 240px;
+  aspect-ratio: 1;
+  border: 2px solid #5c3a18;
+  border-radius: 6px;
+  box-shadow: inset 0 0 20px rgba(92, 58, 24, 0.4), 0 6px 20px rgba(0, 0, 0, 0.5);
+  cursor: crosshair;
+  touch-action: none;
+}
+@media (max-width: 720px) {
+  html:root .forge-body {
+    flex-direction: column;
+    align-items: center;
+  }
+  html:root .forge-canvas {
+    width: min(calc(100vw - 60px), calc(100dvh - 360px));
+  }
+  html:root .forge-modal > p.muted {
+    display: none;
+  }
+
+}
+html:root .forge-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(250px, 100%);
+}
+html:root .forge-palette {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+html:root .swatch {
+  aspect-ratio: 1;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  cursor: pointer;
+}
+html:root .swatch.on {
+  border-color: #ffe9a3;
+  box-shadow: 0 0 0 2px rgba(159, 224, 122, 0.7);
+}
+html:root .forge-row {
+  display: flex;
+  gap: 6px;
+}
+html:root .forge-row .ghost-btn {
+  flex: 1;
+}
+html:root .brush {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(10, 14, 10, 0.7);
+  color: var(--gold-hi);
+  cursor: pointer;
+}
+html:root .brush i {
+  border-radius: 50%;
+  background: var(--gold-hi);
+}
+html:root .brush.on {
+  border-color: var(--arcane);
+  box-shadow: 0 0 8px rgba(159, 224, 122, 0.45);
+}
+html:root .forge-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 700 11px var(--font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+html:root .forge-label input {
+  width: 100%;
+}
+html:root .forge-error {
+  margin: 0 0 8px;
+  color: var(--danger);
+}
+
+html:root .toast-error {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 80;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: rgba(20, 6, 6, 0.92);
+  color: #ffb3a8;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root :is(.hx-piece.arrive, .hx-slot.next path, .hx-whole-glow, .hx-modal.whole .hx-stage, .hx-pip) {
+    animation: none;
+  }
+}
+
+/* ───────────── Relic sense (proximity detector) ───────────── */
+
+html:root .hud-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+html:root .hud-chip.sense {
+  padding: 6px 9px 7px;
+  pointer-events: auto;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+html:root .hud-chip.sense.hot {
+  border-color: rgba(255, 90, 74, 0.7);
+  box-shadow: 0 0 16px rgba(255, 90, 74, 0.35);
+  animation: sense-throb 0.5s ease-in-out infinite alternate;
+}
+@keyframes sense-throb {
+  to { box-shadow: 0 0 24px rgba(255, 90, 74, 0.6); }
+}
+html:root .sense-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+html:root .sense-head .hud-label {
+  margin: 0;
+}
+html:root .sense-mute {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.8;
+}
+html:root .sense-mute:hover {
+  opacity: 1;
+}
+html:root .sense-wave {
+  display: block;
+  margin: 3px 0 2px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+}
+html:root .sense-reading {
+  max-width: 220px;
+  white-space: normal;
+  font: 500 12px/1.2 var(--font-ui);
+  color: var(--gold-hi);
+}
+html:root .hud-chip.sense.hot .sense-reading {
+  color: #ffb3a8;
+}
+html:root .hud-chip.sense.compact .sense-wave {
+  width: 150px !important;
+  height: 32px !important;
+}
+html:root .hud-chip.sense.compact .sense-reading {
+  max-width: 150px;
+  font-size: 11px;
+}
+
+/* The player's own hidden Relic, on the lobby card */
+html:root .my-hx {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px;
+  border: 1px dashed rgba(90, 50, 20, 0.45);
+  border-radius: 8px;
+  background: rgba(90, 50, 20, 0.08);
+}
+html:root .my-hx-art {
+  flex: none;
+  width: 58px;
+}
+html:root .my-hx-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+html:root .my-hx-kicker {
+  font: 700 9px var(--font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a1010;
+}
+html:root .my-hx-title {
+  overflow: hidden;
+  font: 700 14px var(--font-display);
+  color: #3a1a08;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html:root .my-hx-solvers {
+  font: 12px var(--font-body);
+  color: #6b4a2a;
+}
+
+/* Phone layout for the forge (kept last so it wins over the base rules above). */
+@media (max-width: 720px) {
+  html:root .forge-body {
+    gap: 10px;
+  }
+  html:root .forge-tools {
+    gap: 7px;
+    width: min(330px, 100%);
+  }
+  html:root .forge-palette {
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+  }
+  html:root .forge-label {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  html:root .forge-label input {
+    flex: 1;
+  }
+  html:root .forge-modal .modal-actions {
+    flex-wrap: nowrap;
+    margin-top: 6px;
+  }
+  html:root .forge-modal .modal-actions button {
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+}
+
+/* ───────────── Health, wand, guards, stakes ───────────── */
+html:root .hud-health {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgba(10, 4, 4, 0.82);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+html:root .hud-health-heart {
+  color: var(--blood-hi);
+  font-size: 18px;
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(226, 69, 58, 0.7);
+}
+html:root .hud-health.low .hud-health-heart {
+  animation: hx-heartbeat 0.7s ease-in-out infinite;
+}
+@keyframes hx-heartbeat {
+  50% {
+    transform: scale(1.3);
+  }
+}
+html:root .hud-health-bar {
+  position: relative;
+  width: 180px;
+  height: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.8);
+  border-radius: 8px;
+  background: #2a0b0b;
+  overflow: hidden;
+}
+html:root .hud-health-fill {
+  height: 100%;
+  background: linear-gradient(180deg, #ff6a5a, var(--blood) 60%, #7d1010);
+  transition: width 0.25s ease-out;
+}
+html:root .hud-health-bar span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 11px/1 var(--font-ui);
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+html:root .hud-health-charge {
+  font: 700 12px/1 var(--font-ui);
+  color: var(--ghoul);
+  white-space: nowrap;
+}
+html:root .hud-health-charge.empty {
+  color: var(--blood-hi);
+  animation: hx-heartbeat 0.9s ease-in-out infinite;
+}
+/* The health bar sits top-centre; push the top row's chips down a little so nothing overlaps it. */
+html:root .hud:not(.compact) .hud-top {
+  margin-top: 40px;
+}
+
+html:root .wand-panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html:root .wand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html:root .wand-glyph {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--ghoul);
+  background: radial-gradient(circle, rgba(159, 224, 122, 0.25), transparent 70%);
+  font-size: 18px;
+}
+html:root .wand-name {
+  font: 700 15px/1.2 var(--font-display);
+  color: var(--gold-hi);
+}
+html:root .wand-meta {
+  font: 500 11px/1.35 var(--font-ui);
+  color: var(--muted);
+}
+html:root .wand-charge {
+  position: relative;
+  height: 18px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+html:root .wand-charge-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3d8a2a, var(--ghoul));
+  transition: width 0.25s ease-out;
+}
+html:root .wand-panel.low .wand-charge-fill {
+  background: linear-gradient(90deg, #8a5a1a, #e0a03a);
+}
+html:root .wand-charge > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  font: 700 11px/1 var(--font-ui);
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+html:root .wand-panel.empty .wand-charge {
+  border-color: var(--blood-hi);
+}
+html:root .wand-recharge {
+  width: 100%;
+}
+html:root .wand-tip {
+  margin: 0;
+  font: 500 11px/1.4 var(--font-ui);
+  color: var(--muted);
+}
+html:root .wand-panel.compact {
+  flex-direction: row;
+  align-items: center;
+  padding: 6px 8px;
+  gap: 8px;
+}
+html:root .wand-panel.compact .wand-row {
+  flex: none;
+}
+html:root .wand-panel.compact .wand-meta {
+  display: none;
+}
+html:root .wand-panel.compact .wand-charge {
+  flex: 1;
+}
+html:root .wand-panel.compact .wand-recharge {
+  width: auto;
+  flex: none;
+  padding: 6px 8px;
+  font-size: 11px;
+}
+
+html:root .fail-modal {
+  max-width: 440px;
+  text-align: center;
+}
+html:root .fail-skull {
+  font-size: 56px;
+  line-height: 1;
+  color: var(--blood-hi);
+  text-shadow: 0 0 20px rgba(226, 69, 58, 0.6);
+  animation: hx-heartbeat 1.4s ease-in-out infinite;
+}
+html:root .fail-losses {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+  font: 500 14px/1.5 var(--font-ui);
+}
+html:root .fail-losses li + li {
+  margin-top: 6px;
+}
+
+html:root .bounty-banner {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: 600 13px/1.4 var(--font-ui);
+  background: rgba(0, 0, 0, 0.3);
+}
+html:root .bounty-banner.won {
+  border-color: var(--gold);
+  color: var(--gold-hi);
+  background: rgba(217, 198, 156, 0.12);
+}
+
+html:root .he-stakes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 3px;
+  font: 700 11px/1.3 var(--font-ui);
+}
+html:root .he-bounty {
+  color: #7a4a00;
+}
+html:root .he-claimed {
+  color: #6b5a48;
+  font-weight: 600;
+}
+html:root .he-guards {
+  color: #7a1010;
+}
+
+html:root .wand-shop ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html:root .wand-shop li {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+}
+html:root .wand-shop li.equipped {
+  border-color: var(--ghoul);
+}
+html:root .ws-glyph {
+  color: var(--ghoul);
+  font-size: 15px;
+  text-align: center;
+  letter-spacing: -2px;
+}
+html:root .ws-name {
+  font: 700 14px/1.2 var(--font-display);
+  color: var(--gold-hi);
+}
+html:root .ws-stats {
+  font: 700 11px/1.3 var(--font-ui);
+  color: var(--ghoul);
+}
+html:root .ws-blurb {
+  font: 500 11px/1.35 var(--font-ui);
+  color: var(--muted);
+}
+html:root .ws-tag {
+  font: 700 11px/1 var(--font-ui);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+html:root .ws-buy {
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+html:root .forge-body[hidden] {
+  display: none;
+}
+html:root .stake-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 18px;
+  text-align: left;
+}
+html:root .stake-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+html:root .stake-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 700 16px/1.2 var(--font-display);
+  color: var(--gold-hi);
+}
+html:root .stake-preview img {
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+html:root .stake-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html:root .stake-label {
+  font: 600 13px/1.2 var(--font-ui);
+}
+html:root .stake-label b {
+  color: var(--gold-hi);
+}
+html:root .stake-label small {
+  color: var(--muted);
+}
+html:root .stake-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--blood-hi);
+}
+html:root .stake-hint {
+  font: 500 11px/1.4 var(--font-ui);
+  color: var(--muted);
+}
+html:root .stake-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html:root .stake-stepper .ghost-btn {
+  width: 34px;
+  padding: 4px 0;
+  font-size: 18px;
+}
+html:root .stake-guards {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 3px;
+}
+html:root .stake-guards i {
+  height: 9px;
+  border-radius: 2px;
+  background: rgba(74, 7, 8, 0.18);
+}
+html:root .stake-guards i.on {
+  background: var(--blood-hi);
+  box-shadow: 0 0 6px rgba(226, 69, 58, 0.6);
+}
+html:root .stake-total {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: 600 13px/1.4 var(--font-ui);
+}
+html:root .stake-total.short {
+  border-color: var(--blood-hi);
+  color: var(--blood-hi);
+}
+html:root .stake-shop h3 {
+  margin: 0 0 8px;
+  font: 700 14px/1.2 var(--font-display);
+  color: var(--gold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 720px) {
+  html:root .stake-body {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  html:root .hud-health {
+    top: 6px;
+    padding: 3px 8px;
+  }
+  html:root .hud-health-bar {
+    width: 110px;
+    height: 13px;
+  }
+  html:root .hud.compact .hud-top {
+    margin-top: 30px;
+  }
+  html:root .wand-shop li {
+    grid-template-columns: 40px 1fr auto;
+  }
+}
+@media (max-width: 720px) {
+  html:root .wand-panel.compact .wand-info {
+    display: none;
+  }
+  html:root .wand-panel.compact .wand-glyph {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+}
+html:root .hurt-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: inset 0 0 60px 18px rgba(179, 32, 31, 0.85);
+  animation: hx-hurt 0.5s ease-out forwards;
+}
+@keyframes hx-hurt {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ───────────── Phone lobby: slim top bar + ☰ menu ───────────── */
+html:root .lobby.lobby--phone {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "profile"
+    "mode"
+    "start";
+  gap: 10px;
+  padding: 10px 12px 12px;
+}
+html:root .lobby--phone :is(.lobby-title, .lobby-stage, .lobby-tip) {
+  display: none;
+}
+html:root .lobby.lobby--phone .lobby-profile {
+  padding-right: 58px;
+  gap: 10px;
+}
+html:root .lobby.lobby--phone .lp-name {
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html:root .lobby--phone .lp-xp-text {
+  display: none;
+}
+/* The daily card takes the free space and scrolls inside itself if it must. */
+html:root .lobby.lobby--phone .lobby-mode {
+  padding: 14px 10px 18px;
+  align-self: center;
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html:root .lobby.lobby--phone .mode-head {
+  display: flex;
+}
+html:root .lobby--phone .daily-puzzle {
+  width: min(170px, 42vw);
+}
+/* START already leads to the hunt board once the daily is done. */
+html:root .lobby--phone .daily-actions > .ghost-btn {
+  display: none;
+}
+html:root .lobby.lobby--phone .start-btn {
+  padding: 8px;
+}
+
+/* Phone: never let the daily card scroll — it is sized to fit. */
+html:root .lobby.lobby--phone .lobby-mode {
+  overflow: hidden;
+}
+html:root .lobby--phone .daily-puzzle {
+  width: min(170px, 42vw, 24vh);
+}
+html:root .lobby .daily-strip,
+html:root .lobby .ds-blocked {
+  display: none;
+}
+html:root .lobby.lobby--done .lobby-mode {
+  display: none;
+}
+html:root .lobby.lobby--done .daily-strip {
+  grid-area: mode;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 14px 9px;
+  border-image: url("../assets/ui/scroll.png") 44 26 fill / 14px 9px stretch;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6));
+  --gold-hi: #4a1208;
+  --muted: #6e4a2a;
+}
+html:root .lobby.lobby--done .ds-blocked {
+  display: block;
+  grid-area: tip;
+}
+
+/* Phone, daily done: the hero stands centre stage; today's result is one slim strip. */
+html:root .lobby.lobby--phone.lobby--done {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "profile"
+    "stage"
+    "mode"
+    "start";
+}
+html:root .lobby--phone.lobby--done .lobby-stage {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 28px;
+}
+html:root .lobby--phone.lobby--done .daily-strip {
+  padding: 4px 6px;
+}
+html:root .lobby--phone.lobby--done .ds-blocked {
+  grid-area: mode;
+  align-self: start;
+  margin-top: -6px;
+}
+html:root .daily-strip .ds-emoji {
+  font-size: 26px;
+  line-height: 1;
+  flex: none;
+}
+html:root .daily-strip .ds-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html:root .daily-strip .ds-text b {
+  font: 400 15px/1.2 var(--font-display);
+  color: var(--gold-hi);
+}
+html:root .daily-strip .ds-text span {
+  font: 500 12px/1.3 var(--font-ui);
+  color: var(--muted);
+}
+html:root .daily-strip .ds-hide {
+  flex: none;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+/* ═══════════════ Parchment & amber: one look across the game ═══════════════ */
+
+/* ☰ on every lobby layout, replacing the side menu and the resource pills. */
+html:root .lobby :is(.lobby-menu, .lobby-resources) {
+  display: none;
+}
+html:root .lobby .lobby-burger {
+  grid-area: resources;
+  justify-self: end;
+  align-self: start;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 50px;
+  height: 50px;
+  padding: 0 13px;
+  border: 2px solid #5c3a18;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  background: var(--btn-paper);
+  box-shadow: var(--btn-shadow);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+html:root .lobby .lobby-burger:hover {
+  background: var(--btn-paper-hover);
+  box-shadow: var(--btn-shadow-hover);
+}
+html:root .lobby .lobby-burger span {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: #5c3a18;
+}
+html:root .lobby.lobby--phone .lobby-burger {
+  grid-area: profile;
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 12px;
+  padding: 0 11px;
+}
+/* With the side menu gone, the wide lobby's left column keeps the profile and tips only. */
+html:root .lobby.lobby--wide {
+  grid-template-areas:
+    "profile title resources"
+    "stage stage mode"
+    "stage stage mode"
+    "tip stage start";
+}
+html:root .lobby.lobby--tall {
+  grid-template-areas:
+    "profile resources"
+    "title title"
+    "stage stage"
+    "mode mode"
+    "tip start";
+}
+html:root .lobby.lobby--short {
+  grid-template-areas:
+    "profile stage resources"
+    "mode stage mode"
+    "mode stage start";
+  grid-template-columns: minmax(180px, 30vw) minmax(0, 1fr) minmax(190px, 30vw);
+}
+html:root .lobby.lobby--short .lobby-mode {
+  grid-column: 3;
+}
+
+/* In-game side panels and the phone journal sheet: parchment too. */
+html:root .game-screen :is(.gs-left > .panel, .gs-right > .panel, .gs-body > .wand-panel, .gs-sheet) {
+  --text: #3a2210;
+  --muted: #6e4a2a;
+  --gold: #7a1c10;
+  --gold-hi: #4a1208;
+  --arcane: #2f5a1c;
+  --emerald: #2f6a1c;
+  --ghoul: #2f6a1c;
+  --border: rgba(90, 50, 20, 0.35);
+  --border-strong: rgba(122, 28, 16, 0.6);
+  color: var(--text);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 22px 13px;
+  border-image: url("../assets/ui/scroll.png") 44 26 fill / 22px 13px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6));
+}
+html:root .game-screen .gs-body > .wand-panel.compact {
+  border-width: 12px 10px;
+  border-image-width: 12px 10px;
+}
+/* Panels nested inside a parchment panel sit flat on it. */
+html:root .game-screen .panel .panel {
+  border: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+  filter: none;
+  padding: 0;
+}
+html:root .game-screen :is(.gs-left, .gs-right, .gs-sheet) .panel-title {
+  color: #7a1c10;
+}
+
+/* ───────────── Mobile fit ───────────── */
+
+/* Landscape phone game: the wand sits in the narrow right rail, stacked. */
+html:root .gs-phone-land .gs-body > .wand-panel.compact {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 2px 0;
+  border-width: 14px 7px;
+  border-image-width: 14px 7px;
+}
+html:root .gs-phone-land .wand-panel.compact :is(.wr-long, .wand-info) {
+  display: none;
+}
+html:root .gs-phone-land .wand-panel.compact .wand-charge {
+  flex: none;
+  width: 100%;
+  height: 20px;
+}
+html:root .gs-phone-land .wand-panel.compact .wand-recharge {
+  width: 100%;
+  padding: 6px 2px;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+/* Short landscape screens: the Relic modal puts the puzzle beside the text so it fits. */
+@media (max-height: 460px) and (orientation: landscape) {
+  html:root .hx-modal {
+    width: min(640px, 96vw);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: center;
+    padding-top: 6px;
+    padding-bottom: 0;
+  }
+  html:root .hx-modal > * {
+    grid-column: 2;
+  }
+  html:root .hx-modal > .hx-stage {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    width: max(110px, calc(100dvh - 120px));
+    margin: 0;
+  }
+  html:root .hx-modal h2 {
+    font-size: 20px;
+  }
+  html:root .hx-modal .hx-next {
+    font-size: 13px;
+  }
+}
+
+
+
+/* ═══════════════ Menu window: title bar · section rail · main area ═══════════════ */
+html:root .lobby .drawer.book {
+  top: 50%;
+  left: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: min(980px, calc(100vw - 16px));
+  height: min(680px, calc(100dvh - 16px));
+  animation: hx-book-in 0.22s ease-out;
+}
+@keyframes hx-book-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+}
+html:root .book-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+html:root .book-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px 14px 8px 4px;
+  border-right: 2px solid rgba(90, 50, 20, 0.3);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+html:root .book-nav::-webkit-scrollbar,
+html:root .book-main::-webkit-scrollbar {
+  display: none;
+}
+html:root .book-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+html:root .book-stats li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 2px;
+  border: 1px solid rgba(90, 50, 20, 0.3);
+  border-radius: 8px;
+  background: rgba(255, 248, 230, 0.45);
+  color: #5a3210;
+}
+html:root .book-stats span {
+  font-size: 11px;
+  color: #7a1c10;
+}
+html:root .book-stats b {
+  font: 800 14px/1.1 var(--font-ui);
+}
+html:root .book-stats small {
+  font: 600 8.5px/1 var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+html:root .lobby .book .book-tab {
+  flex: none;
+  width: 100%;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  text-align: left;
+}
+html:root .lobby .book .book-tab .menu-icon {
+  width: 26px;
+  height: 26px;
+  font-size: 17px;
+}
+html:root .lobby .book .book-tab .menu-label {
+  font-size: 13px;
+  letter-spacing: 1.5px;
+}
+html:root .lobby .book .book-wipe {
+  margin-top: auto;
+  padding: 6px 8px;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+html:root .lobby .book .book-wipe .menu-label {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+html:root .book-main {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 6px 6px 10px 18px;
+  animation: hx-fade 0.18s ease-out;
+}
+@keyframes hx-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Phones (and short landscape screens): the rail keeps only icons, so the main area gets the room. */
+@media (max-width: 720px), (max-height: 520px) {
+  html:root .lobby .drawer.book {
+    border-width: 26px 12px;
+    border-image-width: 26px 12px;
+  }
+  html:root .lobby .drawer.book header {
+    padding: 2px 40px 6px;
+  }
+  html:root .lobby .drawer.book h2 {
+    font-size: 17px;
+  }
+  html:root .book-body {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+  html:root .book-nav {
+    gap: 6px;
+    padding: 2px 6px 4px 0;
+  }
+  html:root .book-stats {
+    grid-template-columns: 1fr;
+  }
+  html:root .book-stats small {
+    display: none;
+  }
+  html:root .book-stats li {
+    padding: 3px 0;
+  }
+  html:root .book-stats b {
+    font-size: 11px;
+  }
+  html:root .lobby .book .book-tab {
+    justify-content: center;
+    padding: 6px 0;
+    border-radius: 12px;
+  }
+  html:root .lobby .book :is(.book-tab, .book-wipe) .menu-label {
+    display: none;
+  }
+  html:root .lobby .book .book-tab .menu-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 16px;
+  }
+  html:root .book-main {
+    padding: 2px 0 6px 10px;
+  }
+}
+/* Short landscape phones: every section icon must fit the rail without scrolling. */
+@media (max-height: 520px) {
+  html:root .book-stats {
+    display: none;
+  }
+  html:root .book-nav {
+    gap: 4px;
+  }
+  html:root .lobby .book .book-tab {
+    padding: 3px 0;
+  }
+  html:root .lobby .book .book-tab .menu-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 14px;
+  }
+  html:root .lobby .drawer.book header {
+    padding-bottom: 2px;
+  }
+}
+@media (max-width: 520px) {
+  html:root .book-main .hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-height: 520px) and (min-width: 521px) {
+  html:root .book-main .hero-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ── Painted backdrop: the haunted graveyard (wide on landscape screens, tall on portrait). ── */
+html:root .lobby-bg {
+  background:
+    radial-gradient(900px 500px at 50% 82%, color-mix(in srgb, var(--aura) 12%, transparent), transparent 65%),
+    linear-gradient(180deg, rgba(8, 2, 3, 0.35) 0%, rgba(8, 2, 3, 0.05) 35%, rgba(8, 2, 3, 0.15) 70%, rgba(5, 1, 2, 0.55) 100%),
+    url("../assets/bg/bg-wide.webp") center 40% / cover no-repeat,
+    #120405;
+}
+@media (orientation: portrait) {
+  html:root .lobby-bg {
+    background:
+      radial-gradient(600px 500px at 50% 82%, color-mix(in srgb, var(--aura) 12%, transparent), transparent 65%),
+      linear-gradient(180deg, rgba(8, 2, 3, 0.35) 0%, rgba(8, 2, 3, 0.05) 35%, rgba(8, 2, 3, 0.15) 70%, rgba(5, 1, 2, 0.55) 100%),
+      url("../assets/bg/bg-mobile.webp") center 35% / cover no-repeat,
+      #120405;
+  }
+}
+/* The play screen: same scene, dimmed so the castle map and panels stay the focus. */
+html:root .game-screen {
+  position: relative;
+  isolation: isolate;
+  background: #0a0304;
+}
+html:root .game-screen > .gs-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+html:root .game-screen > .gs-backdrop .lobby-vignette {
+  background: radial-gradient(ellipse at 50% 45%, rgba(5, 1, 2, 0.1), rgba(5, 1, 2, 0.35) 80%);
+}
+
+/* Hero stage: the arrows flank the hero at its middle, and hero + name plate sit centred in the stage. */
+html:root .stage-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(36px, 7vw, 150px);
+}
+html:root .lobby:not(.lobby--phone):not(.lobby--short) .lobby-stage {
+  justify-content: center;
+  gap: 34px;
+}
+html:root body .lobby:not(.lobby--phone):not(.lobby--short) .stage-arrow {
+  position: relative;
+  inset: auto;
+  flex: none;
+}
+/* Phones and short screens keep their own arrow placement. */
+html:root :is(.lobby--phone, .lobby--short) .stage-row {
+  display: contents;
+}
+
+/* ═══ Streaks & flair ═══ */
+html:root .streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: 700 12px/1.4 var(--font-ui);
+  color: #ffd9a0;
+  background: rgba(120, 30, 8, 0.85);
+  border: 1px solid rgba(255, 150, 60, 0.6);
+  box-shadow: 0 0 10px rgba(255, 110, 30, 0.35);
+  white-space: nowrap;
+}
+html:root .streak-badge.at-risk {
+  animation: streak-pulse 1.6s ease-in-out infinite;
+}
+html:root .streak-badge.shielded {
+  color: #cfe6ff;
+  background: rgba(20, 50, 90, 0.85);
+  border-color: rgba(120, 180, 255, 0.6);
+  box-shadow: 0 0 10px rgba(90, 160, 255, 0.35);
+}
+@keyframes streak-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(255, 110, 30, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(255, 110, 30, 0.85);
+  }
+}
+html:root .mode-rules .streak-hint {
+  color: #8a3a08;
+  font-weight: 700;
+}
+
+/* Victory: the streak grew. */
+html:root .streak-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(150, 40, 8, 0.9), rgba(90, 16, 8, 0.9));
+  border: 1px solid rgba(255, 160, 70, 0.6);
+  color: #ffe6c2;
+  text-align: left;
+}
+html:root .streak-banner .sb-flame {
+  font-size: 30px;
+  line-height: 1;
+  filter: drop-shadow(0 0 8px rgba(255, 140, 40, 0.8));
+}
+html:root .streak-banner .sb-text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+html:root .streak-banner .sb-text b {
+  font: 700 16px/1.2 var(--font-display, var(--font-ui));
+}
+html:root .streak-banner .sb-text span {
+  font-size: 12px;
+  opacity: 0.9;
+}
+html:root .streak-banner .flair-toggle .ghost-btn {
+  padding: 6px 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Flair switch at the bottom of the menu's section list. */
+html:root .lobby .book .book-flair {
+  margin-top: auto;
+}
+html:root .lobby .book .book-flair + .book-wipe {
+  margin-top: 6px;
+}
+html:root .lobby .book .book-flair .ghost-btn {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+html:root .lobby .book .book-flair .menu-label {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+/* The badge rides on the XP line of the profile card. */
+html:root .lp-xp-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+html:root .lp-xp-text .streak-badge {
+  margin-left: 0;
+  padding: 0 6px;
+  font-size: 11px;
+}
+html:root .flair-toggle .ghost-btn.on {
+  box-shadow:
+    inset 0 0 0 2px #2f7d32,
+    0 0 10px rgba(80, 200, 90, 0.35);
+}
+html:root .flair-note {
+  margin: 4px 0 0;
+  font-size: 10px;
+  line-height: 1.3;
+  text-align: center;
+}
+@media (max-width: 720px), (max-height: 520px) {
+  html:root .lobby .book .book-flair .menu-label,
+  html:root .book-flair .flair-note {
+    display: none;
+  }
+}
+
+/* Ranks: by XP or by longest streak. */
+html:root .rank-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+html:root .rank-tabs .ghost-btn {
+  flex: 1;
+  padding: 7px 8px;
+  font-size: 12px;
+}
+html:root .rank-tabs .ghost-btn.on {
+  box-shadow: inset 0 0 0 2px #8a1c12;
+}
+
+/* Wand shop: the Streak Shield charm. */
+html:root .wand-shop .ws-shield .ws-glyph {
+  font-size: 22px;
+}
+
+/* Phones hide the XP line, so the badge moves up to the level row there. */
+html:root .lobby .streak-badge.in-level {
+  display: none;
+}
+html:root :is(.lobby--phone, .lobby--short) .streak-badge.in-level {
+  display: inline-flex;
+  padding: 0 6px;
+  font-size: 11px;
+}

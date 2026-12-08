@@ -1,0 +1,234 @@
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #060a05;
+}
+.splash {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-align: center;
+  color: #e6e2d6;
+  font-family: 'Cinzel', Georgia, serif;
+  background:
+    radial-gradient(
+      ellipse 70% 55% at 50% 52%,
+      rgba(6, 2, 3, 0.62),
+      rgba(6, 2, 3, 0.15) 75%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 2, 3, 0.3),
+      transparent 30%,
+      transparent 70%,
+      rgba(5, 1, 2, 0.6)
+    ),
+    url('../assets/bg/bg-wide.webp') center 40% / cover no-repeat,
+    #120405;
+}
+.splash > * {
+  position: relative;
+  z-index: 1;
+}
+/* The painted graveyard, tall on portrait screens. */
+@media (orientation: portrait) {
+  .splash {
+    background:
+      radial-gradient(
+        ellipse 80% 45% at 50% 52%,
+        rgba(6, 2, 3, 0.62),
+        rgba(6, 2, 3, 0.15) 75%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(8, 2, 3, 0.3),
+        transparent 30%,
+        transparent 70%,
+        rgba(5, 1, 2, 0.6)
+      ),
+      url('../assets/bg/bg-mobile.webp') center 35% / cover no-repeat,
+      #120405;
+  }
+}
+/* A storm flash over the scene, as in the game. */
+.splash > .splash-lightning {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(
+    900px 500px at 60% 0%,
+    rgba(255, 230, 230, 0.5),
+    transparent 60%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  animation: splash-lightning 11s infinite;
+}
+@keyframes splash-lightning {
+  0%,
+  86%,
+  100% {
+    opacity: 0;
+  }
+  87% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.15;
+  }
+  89.5% {
+    opacity: 0.7;
+  }
+  92% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash > .splash-lightning {
+    animation: none;
+  }
+}
+.splash-title {
+  margin: 0;
+  padding: 0.18em 0.2em 0.32em;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 2.6em;
+  border-image: url('../assets/ui/plaque.png') 0 120 fill / 0 2.6em stretch;
+  font:
+    400 clamp(28px, 8vw, 46px) / 1 'Creepster',
+    Georgia,
+    serif;
+  letter-spacing: 0.05em;
+  color: #ff4a3a;
+  text-shadow:
+    0 2px 0 #1a0000,
+    0 0 2px #000,
+    0 0 14px rgba(255, 40, 20, 0.6);
+}
+.splash-tag {
+  margin: 0;
+  font-size: 16px;
+  color: #d9c9b0;
+  text-shadow: 0 1px 2px #000;
+}
+.splash-me {
+  margin: 0;
+  font-size: 15px;
+  color: #9fe07a;
+  text-shadow: 0 1px 2px #000;
+}
+.splash-board {
+  list-style: none;
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 14px;
+  background: rgba(8, 4, 3, 0.75);
+  border: 1px solid rgba(201, 179, 143, 0.3);
+}
+.splash-board li {
+  padding: 1px 0;
+}
+.sb-rank {
+  color: #e9c46a;
+}
+.sb-xp {
+  color: #e39a7a;
+}
+.splash-play {
+  position: relative;
+  overflow: hidden;
+  margin-top: 6px;
+  padding: 14px 36px;
+  font:
+    700 1.1rem 'Cinzel',
+    Georgia,
+    serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #2b180a;
+  background: radial-gradient(circle, #f2e2ba 20%, #d4b475 75%, #a88246 100%);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  border: 2px solid #5c3a18;
+  box-shadow:
+    inset 0 0 18px rgba(74, 44, 17, 0.75),
+    inset 0 0 4px rgba(30, 15, 5, 0.9),
+    0 8px 20px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.splash-play::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: repeating-radial-gradient(
+    circle at 0 0,
+    transparent 0,
+    rgba(92, 58, 24, 0.06) 2px,
+    transparent 4px
+  );
+  pointer-events: none;
+}
+.splash-play:hover {
+  transform: translateY(-2px) scale(1.02);
+  background: radial-gradient(circle, #f7ebd0 25%, #dcc084 80%, #b58e50 100%);
+  box-shadow:
+    inset 0 0 14px rgba(74, 44, 17, 0.6),
+    0 12px 25px rgba(0, 0, 0, 0.9),
+    0 0 15px rgba(130, 180, 110, 0.25);
+}
+.splash-play:active {
+  transform: translateY(1px) scale(0.99);
+  box-shadow:
+    inset 0 0 22px rgba(45, 25, 8, 0.9),
+    0 4px 10px rgba(0, 0, 0, 0.9);
+}
+@keyframes beat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  10% {
+    transform: scale(1.04);
+  }
+  30% {
+    transform: scale(1.03);
+  }
+}
+.splash-streak {
+  margin: 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffd9a0;
+  background: rgba(110, 26, 6, 0.75);
+  border: 1px solid rgba(255, 150, 60, 0.5);
+}
+.splash-streak.at-risk {
+  animation: splash-streak-pulse 1.6s ease-in-out infinite;
+}
+.splash-streak.shielded {
+  color: #cfe6ff;
+  background: rgba(20, 50, 90, 0.75);
+  border-color: rgba(120, 180, 255, 0.5);
+}
+@keyframes splash-streak-pulse {
+  50% {
+    box-shadow: 0 0 14px rgba(255, 110, 30, 0.8);
+  }
+}
