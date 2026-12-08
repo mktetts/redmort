@@ -170,10 +170,3 @@ subreddit.
 | `redmort:solvers:<id>` | who has restored a Relic |
 | `redmort:start:<user>:<id>` | when a hunter first entered that castle on this run (set once, expires after 3 days) |
 | `redmort:times:<id>` | solve times in ms, server-measured, for the "Today's fastest" ranks |
-
-### Credits
-
-- Dungeon tiles and heroes: 16x16 DungeonTileset II by 0x72 (CC0).
-- Painted UI: CC0 art by Chloe Wolfe, pzuh and Fat Owl Games via OpenGameArt (see `src/client/assets/ui/LICENSE.md`).
-- Fonts (OFL, self-hosted): Cinzel (buttons, headings, UI), Creepster and IM Fell English.
-- Wand cursor: drawn for this project.
