@@ -52,8 +52,13 @@ Logged-out viewers can play, but nothing is saved.
 | `redmort:streak:<user>` | hash: daily streak `current`, `best`, `lastDay`, Streak `shields` held |
 | `redmort:streaks` | sorted set: longest streak per player (the streak leaderboard) |
 | `redmort:flair:<user>` | `1` when the player chose to wear their rank as subreddit flair |
+| `redmort:avatar:<user>` | cached Snoovatar URL, expires after 7 days (`''` = none, rechecked after 1 hour) |
+| `redmort:prompt:<postId>` | the post's pinned "share your run" comment |
+| `redmort:shared:<postId>:<relic>:<user>` | the comment a player shared for that run (one per run per post) |
 | `redmort:run:<user>:<id>` | a player's found shards |
 | `redmort:solvers:<id>` | who has restored a Relic |
+| `redmort:start:<user>:<id>` | when a hunter first entered that castle on this run (set once, expires after 3 days) |
+| `redmort:times:<id>` | solve times in ms, server-measured, for the "Today's fastest" ranks |
 
 ## New hunts on a schedule
 

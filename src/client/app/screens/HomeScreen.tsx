@@ -15,13 +15,13 @@ import { getHunts, progressOf, useHunts } from "../../services/hunts";
 import { HeroSprite } from "../components/HeroSprite";
 import { Backdrop } from "../components/Backdrop";
 import { FlairToggle, StreakBadge, StreakHint } from "../components/Streak";
+import { Snoo } from "../components/Snoo";
 import { Logo } from "../components/Logo";
 import { StatsPanel } from "../components/StatsPanel";
 import type { GameSession } from "../useGameSession";
 import { displayName, useRedditSession } from "../useRedditSession";
 import { useViewport } from "../useViewport";
-import { hydrateFromServer, refreshLeaderboard, wipeAllData } from "../../services/profileStorage";
-import { ConfirmDialog } from "../components/ConfirmDialog";
+import { hydrateFromServer, refreshLeaderboard } from "../../services/profileStorage";
 
 type DrawerId = "heroes" | "shop" | "vault" | "chronicle" | "ranks" | "howto" | "hunts";
 
@@ -62,15 +62,13 @@ export function HomeScreen({ session, onStart, intent = null }: Props) {
   const [forgedNote, setForgedNote] = useState(false);
   const [forgeBlocked, setForgeBlocked] = useState<string | null>(null);
   const [checkingLogin, setCheckingLogin] = useState(false);
-  /** Testing (admin only): confirm / progress of the full data wipe. */
-  const [wipe, setWipe] = useState<"ask" | "busy" | string | null>(null);
   const hunts = useHunts();
   const daily = hunts.daily;
   const dailyProgress = progressOf(daily);
   const dailyDone = !!dailyProgress.completedAt;
   const dailyArt = useRelicPicture(daily);
   const [tip, setTip] = useState(0);
-  const [rankBy, setRankBy] = useState<"xp" | "streak">("xp");
+  const [rankBy, setRankBy] = useState<"xp" | "streak" | "today">("xp");
   const lvl = levelInfo(profile.totalXp);
   const hero = heroFor(profile.avatar);
   const vp = useViewport();
@@ -137,6 +135,7 @@ export function HomeScreen({ session, onStart, intent = null }: Props) {
         <Avatar variant={profile.avatar} size={variant === "phone" ? 46 : 64} />
         <div className="lp-info">
           <div className="lp-name" title="Your Reddit username — your progress is saved to it">
+            {reddit.username && <Snoo user={reddit.username} size={variant === "phone" ? 18 : 22} className="lp-snoo" />}
             {displayName(profile.username, !!reddit.username)}
           </div>
           <div className="lp-level">
@@ -316,24 +315,6 @@ export function HomeScreen({ session, onStart, intent = null }: Props) {
         </span>
       </button>
 
-      {wipe === "ask" && (
-        <ConfirmDialog
-          title="Reset ALL game data?"
-          message="Deletes every player's progress, XP, wallets, hidden Relics, hunts and the leaderboard for this subreddit. This cannot be undone."
-          confirmLabel="Delete everything"
-          onConfirm={() => {
-            setWipe("busy");
-            void wipeAllData().then(r => (r.ok ? window.location.reload() : setWipe(r.message)));
-          }}
-          onCancel={() => setWipe(null)}
-        />
-      )}
-      {wipe && wipe !== "ask" && (
-        <div className="toast-error" role="status" onClick={() => wipe !== "busy" && setWipe(null)}>
-          {wipe === "busy" ? "Deleting all game data…" : wipe}
-        </div>
-      )}
-
       {drawer && (
         <MenuBook
           section={drawer}
@@ -344,14 +325,6 @@ export function HomeScreen({ session, onStart, intent = null }: Props) {
             ["◉", "Restored", profile.collection.length],
             ["⚿", "Cleared", profile.dungeonsCompleted],
           ]}
-          onWipe={
-            reddit.admin
-              ? () => {
-                  setDrawer(null);
-                  setWipe("ask");
-                }
-              : undefined
-          }
         >
           {drawer === "heroes" && (
             <div className="hero-grid">
@@ -406,8 +379,44 @@ export function HomeScreen({ session, onStart, intent = null }: Props) {
                 >
                   🔥 Longest streak
                 </button>
+                <button
+                  role="tab"
+                  aria-selected={rankBy === "today"}
+                  className={`ghost-btn ${rankBy === "today" ? "on" : ""}`}
+                  onClick={() => setRankBy("today")}
+                >
+                  ⏱ Today's fastest
+                </button>
               </div>
-              {rankBy === "xp" ? (
+              {rankBy === "today" && (
+                <>
+                  <p className="muted">Today's daily Relic: the quickest hunters, from first entering the castle to the last shard.</p>
+                  {hunts.todayBoard.length === 0 ? (
+                    <p className="muted">No one has restored today's Relic yet. Be the first.</p>
+                  ) : (
+                    <ol className="rank-list">
+                      {hunts.todayBoard.map(e => (
+                        <li key={e.username} className={e.username === reddit.username ? "me" : ""}>
+                          <span className="rank-pos">#{e.rank}</span>
+                          <span className="rank-name">
+                            <Snoo user={e.username} size={26} />
+                            u/{e.username}
+                          </span>
+                          <span className="rank-xp">⏱ {formatDuration(e.timeMs)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                  <p className="rank-me">
+                    {reddit.username
+                      ? hunts.myTodayMs !== null
+                        ? `Your time today: ${formatDuration(hunts.myTodayMs)}.`
+                        : "Restore today's Relic to set a time."
+                      : "Log in to Reddit to be timed."}
+                  </p>
+                </>
+              )}
+              {rankBy === "today" ? null : rankBy === "xp" ? (
                 <>
                   <p className="muted">
                     The deadliest Relic hunters of {reddit.subredditName ? `r/${reddit.subredditName}` : "this subreddit"}, by total XP.
@@ -419,7 +428,10 @@ export function HomeScreen({ session, onStart, intent = null }: Props) {
                       {reddit.leaderboard.map(e => (
                         <li key={e.username} className={e.username === reddit.username ? "me" : ""}>
                           <span className="rank-pos">#{e.rank}</span>
-                          <span className="rank-name">u/{e.username}</span>
+                          <span className="rank-name">
+                            <Snoo user={e.username} size={26} />
+                            u/{e.username}
+                          </span>
                           <span className="rank-xp">{e.totalXp.toLocaleString()} XP</span>
                         </li>
                       ))}
@@ -443,7 +455,10 @@ export function HomeScreen({ session, onStart, intent = null }: Props) {
                       {hunts.streakBoard.map(e => (
                         <li key={e.username} className={e.username === reddit.username ? "me" : ""}>
                           <span className="rank-pos">#{e.rank}</span>
-                          <span className="rank-name">u/{e.username}</span>
+                          <span className="rank-name">
+                            <Snoo user={e.username} size={26} />
+                            u/{e.username}
+                          </span>
                           <span className="rank-xp">🔥 {e.best} {e.best === 1 ? "day" : "days"}</span>
                         </li>
                       ))}
@@ -542,15 +557,12 @@ function MenuBook({
   onSelect,
   onClose,
   stats,
-  onWipe,
   children,
 }: {
   section: DrawerId;
   onSelect: (id: DrawerId) => void;
   onClose: () => void;
   stats: [string, string, number][];
-  /** Testing (admin only). */
-  onWipe?: () => void;
   children: ReactNode;
 }) {
   return (
@@ -588,11 +600,6 @@ function MenuBook({
             <div className="book-flair">
               <FlairToggle />
             </div>
-            {onWipe && (
-              <button className="ghost-btn danger book-wipe" onClick={onWipe} title="Reset ALL game data (testing)">
-                ⚠<span className="menu-label"> Reset all data</span>
-              </button>
-            )}
           </nav>
           <div className="drawer-body book-main" key={section}>
             {children}

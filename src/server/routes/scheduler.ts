@@ -5,8 +5,8 @@ import { createPost } from '../core/post';
 export const scheduler = new Hono();
 
 /**
- * Runs on the cron in devvit.json (`scheduler.tasks.post-new-hunt`): currently every hour ("0 * * * *")
- * for testing; switch the cron to once a day (e.g. "0 0 * * *") for the live game.
+ * Runs on the cron in devvit.json (`scheduler.tasks.post-new-hunt`): once a day at 00:00 UTC ("0 0 * * *"),
+ * when the new daily Relic begins.
  */
 scheduler.post('/post-new-hunt', async (c) => {
   try {

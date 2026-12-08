@@ -1,4 +1,5 @@
 import { context, reddit, redis } from '@devvit/web/server';
+import { ensurePrompt } from './comments';
 
 const HUNT_COUNTER = 'redmort:hunt:count';
 
@@ -23,5 +24,7 @@ export const createPost = async () => {
       console.error('RedMort: could not set post flair', e);
     }
   }
+  // The pinned thread where players share their runs.
+  await ensurePrompt(post.id);
   return post;
 };

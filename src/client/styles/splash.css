@@ -232,3 +232,24 @@ body,
     box-shadow: 0 0 14px rgba(255, 110, 30, 0.8);
   }
 }
+.splash-board li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sb-snoo {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: contain;
+  object-position: center 20%;
+  background: #2a120c;
+  border: 1px solid rgba(233, 196, 106, 0.5);
+}
+.sb-snoo-blank {
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  color: #e9c46a;
+}

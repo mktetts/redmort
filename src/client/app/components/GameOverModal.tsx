@@ -6,6 +6,7 @@ import type { RunSummary } from "../../types/game";
 import type { Hunt } from "../useGameSession";
 import { RelicPuzzle } from "./RelicPuzzle";
 import { StreakBanner } from "./Streak";
+import { ShareRun } from "./ShareRun";
 
 export type LobbyIntent = "forge" | "hunt" | null;
 
@@ -14,9 +15,11 @@ interface Props {
   hunt: Hunt;
   onClose: () => void;
   onLobby: (intent: LobbyIntent) => void;
+  /** The hero's name, for the shared comment. */
+  heroName: string;
 }
 
-export function GameOverModal({ summary, hunt, onClose, onLobby }: Props) {
+export function GameOverModal({ summary, hunt, onClose, onLobby, heroName }: Props) {
   const firstRef = useRef<HTMLButtonElement>(null);
   const hunts = useHunts();
   const h = hunt.relic;
@@ -89,6 +92,8 @@ export function GameOverModal({ summary, hunt, onClose, onLobby }: Props) {
             <b>+{summary.totalRunXp} XP</b>
           </li>
         </ul>
+
+        <ShareRun relicId={h.id} timeMs={summary.timeMs} hero={heroName} />
 
         <div className="modal-actions">
           {h.kind === "daily" && canForge && (

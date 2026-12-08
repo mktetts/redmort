@@ -18,19 +18,22 @@ import type {
   SaveProfileResponse,
   FlairRequest,
   FlairResponse,
+  ShareRequest,
+  ShareResponse,
+  StartResponse,
 } from '../../shared/api';
 import { createDefaultProfile, mergeProgress, sanitizeProfile } from '../../shared/profile';
 import { emptyProgress, isValidDrawing, MAX_HIDES_PER_DAY } from '../../shared/relic';
 import { emptyWallet, RECHARGE_COST, WANDS } from '../../shared/economy';
-import { isAdmin } from '../../shared/admin';
 import { deleteWallet, getWallet, NotEnoughXp, setWand, spend } from '../core/wallet';
 import {
   activeWager,
   dataEpoch,
   registerUser,
-  wipeAllData,
   BadStake,
   failHunt,
+  fastestSolvers,
+  markStarted,
   forgeRelic,
   startAttempt,
   wagerFor,
@@ -56,6 +59,8 @@ import {
   TooManyShields,
 } from '../core/streak';
 import { emptyStreak } from '../../shared/streak';
+import { snoovatars } from '../core/snoo';
+import { AlreadyShared, NoPrompt, shareRun } from '../core/comments';
 import { levelInfo } from '../../shared/levels';
 
 export const api = new Hono();
@@ -83,6 +88,13 @@ api.get('/init', async (c) => {
       topStreaks(10),
     ]);
     if (username) await registerUser(username);
+    const today = await fastestSolvers(daily.id, username);
+    const snoo = await snoovatars([
+      username,
+      ...leaderboard.map((e) => e.username),
+      ...streakBoard.map((e) => e.username),
+      ...today.board.map((e) => e.username),
+    ]);
     return c.json<InitResponse>({
       type: 'init',
       postId,
@@ -96,10 +108,12 @@ api.get('/init', async (c) => {
       hiddenToday: forged,
       wallet,
       epoch,
-      admin: isAdmin(username),
       streak,
       flair,
       streakBoard,
+      todayBoard: today.board,
+      myTodayMs: today.mine,
+      snoo,
     });
   } catch (error) {
     console.error('init failed', error);
@@ -136,12 +150,27 @@ api.post('/profile/reset', async (c) => {
 
 api.get('/leaderboard', async (c) => {
   const username = await reddit.getCurrentUsername();
-  const [entries, myRank, streakBoard] = await Promise.all([
+  const [entries, myRank, streakBoard, today] = await Promise.all([
     topPlayers(10),
     username ? rankOf(username) : Promise.resolve(null),
     topStreaks(10),
+    getDaily().then((d) => fastestSolvers(d.id, username ?? null)),
   ]);
-  return c.json<LeaderboardResponse>({ type: 'leaderboard', entries, myRank, streakBoard });
+  const snoo = await snoovatars([
+    username,
+    ...entries.map((e) => e.username),
+    ...streakBoard.map((e) => e.username),
+    ...today.board.map((e) => e.username),
+  ]);
+  return c.json<LeaderboardResponse>({
+    type: 'leaderboard',
+    entries,
+    myRank,
+    streakBoard,
+    todayBoard: today.board,
+    myTodayMs: today.mine,
+    snoo,
+  });
 });
 
 /** A Relic to hunt (the full definition, with its drawing) and the viewer's progress on it. */
@@ -151,6 +180,17 @@ api.get('/relic/:id', async (c) => {
   const username = await reddit.getCurrentUsername();
   const progress = username ? await loadProgress(username, h) : emptyProgress(h.id);
   return c.json<RelicResponse>({ type: 'relic', relic: h, progress });
+});
+
+/** The hunter entered the castle: start the server's clock for their solve time. */
+api.post('/relic/:id/start', async (c) => {
+  const username = await reddit.getCurrentUsername();
+  if (!username) return c.json(fail('Log in to Reddit to be timed'), 401);
+  const h = await getRelic(c.req.param('id'));
+  if (!h) return c.json(fail('That Relic has crumbled to dust'), 404);
+  if (h.creator === username) return c.json(fail("You can't hunt a Relic you hid yourself"), 403);
+  await markStarted(username, h);
+  return c.json<StartResponse>({ type: 'started' });
 });
 
 /** Record a found piece. Logged-out hunters keep progress only in the page. */
@@ -182,7 +222,8 @@ api.get('/community', async (c) => {
   const username = await reddit.getCurrentUsername();
   const unlocked = !!username && (await hasRestoredDaily(username));
   const entries = unlocked ? await listCommunity(username) : [];
-  return c.json<CommunityResponse>({ type: 'community', unlocked, entries });
+  const snoo = await snoovatars(entries.map((e) => e.relic.creator));
+  return c.json<CommunityResponse>({ type: 'community', unlocked, entries, snoo });
 });
 
 /** Forge a Relic from a drawing: once a day, after restoring the daily one. */
@@ -261,6 +302,34 @@ api.post('/shop', async (c) => {
 });
 
 /** Testing only (admins): delete ALL game data so the game can be played from scratch. */
+/**
+ * Share a restored Relic as a comment, from the player's account. Only on the player's request (a button),
+ * only for a run they actually finished, and once per run per post.
+ */
+api.post('/share', async (c) => {
+  const username = await reddit.getCurrentUsername();
+  if (!username) return c.json(fail('Log in to Reddit to comment'), 401);
+  const { postId } = context;
+  if (!postId) return c.json(fail('This post could not be found'), 400);
+  const body = await c.req.json<ShareRequest>().catch(() => null);
+  const h = body?.relicId ? await getRelic(body.relicId) : null;
+  if (!h) return c.json(fail('That Relic has crumbled to dust'), 404);
+  if (!(await loadProgress(username, h)).completedAt) return c.json(fail('Restore the Relic before sharing your run'), 403);
+  try {
+    const r = await shareRun(username, postId, h, {
+      timeMs: Number(body?.timeMs),
+      hero: String(body?.hero ?? ''),
+      message: String(body?.message ?? ''),
+    });
+    return c.json<ShareResponse>({ type: 'shared', ...r });
+  } catch (e) {
+    if (e instanceof AlreadyShared) return c.json(fail(e.message), 409);
+    if (e instanceof NoPrompt) return c.json(fail(e.message), 503);
+    console.error('RedMort: share failed', e);
+    return c.json(fail('Reddit refused the comment. Try again in a moment.'), 502);
+  }
+});
+
 /** Wear (or stop wearing) your RedMort rank as this subreddit's user flair. */
 api.post('/flair', async (c) => {
   const username = await reddit.getCurrentUsername();
@@ -270,10 +339,3 @@ api.post('/flair', async (c) => {
   return c.json<FlairResponse>({ type: 'flair', on, text: on ? await flairText(username) : null });
 });
 
-api.post('/admin/wipe', async (c) => {
-  const username = await reddit.getCurrentUsername();
-  if (!isAdmin(username)) return c.json(fail('Only the game admin can reset all data'), 403);
-  const result = await wipeAllData(username!);
-  console.log(`RedMort: u/${username} wiped all data`, result);
-  return c.json({ type: 'wiped', ...result });
-});

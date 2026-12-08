@@ -191,6 +191,7 @@ export function Dashboard({ session, onExit }: { session: GameSession; onExit: (
         <GameOverModal
           summary={s.summary}
           hunt={s.hunt}
+          heroName={heroFor(s.profile.avatar).name}
           onClose={s.closeSummary}
           onLobby={intent => {
             s.closeSummary();

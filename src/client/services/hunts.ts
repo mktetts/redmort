@@ -13,6 +13,10 @@ import type {
   FlairResponse,
   StreakEntry,
   StreakGain,
+  ShareResponse,
+  StartResponse,
+  TimeEntry,
+  LeaderboardResponse,
 } from "../../shared/api";
 import { emptyStreak, type Streak } from "../../shared/streak";
 import { emptyWallet, type Wallet } from "../../shared/economy";
@@ -54,6 +58,11 @@ type HuntState = {
   flair: boolean;
   /** Longest streaks in this subreddit. */
   streakBoard: StreakEntry[];
+  /** Today's daily Relic: the fastest solve times, and the viewer's own. */
+  todayBoard: TimeEntry[];
+  myTodayMs: number | null;
+  /** Snoovatar image URLs by username, gathered from every server reply that names players. */
+  snoo: Record<string, string>;
 };
 
 /** Used only when the server can't be reached: same emoji and castle for everyone on that day. */
@@ -85,6 +94,9 @@ let state: HuntState = {
   lastStreakGain: null,
   flair: false,
   streakBoard: [],
+  todayBoard: [],
+  myTodayMs: null,
+  snoo: {},
 };
 const listeners = new Set<() => void>();
 const set = (fn: (s: HuntState) => HuntState) => {
@@ -113,6 +125,9 @@ export function initHunts(data: InitResponse) {
     streak: data.streak ?? emptyStreak(),
     flair: !!data.flair,
     streakBoard: data.streakBoard ?? [],
+    todayBoard: data.todayBoard ?? [],
+    myTodayMs: data.myTodayMs ?? null,
+    snoo: { ...s.snoo, ...data.snoo },
   }));
 }
 
@@ -182,6 +197,7 @@ export async function refreshCommunity(): Promise<void> {
       ...s,
       progress: Object.fromEntries([...Object.entries(s.progress), ...data.entries.map(e => [e.relic.id, e.progress] as const)]),
       community: { unlocked: data.unlocked, entries: data.entries, loading: false, loaded: true },
+      snoo: { ...s.snoo, ...data.snoo },
     }));
   } catch (err) {
     console.error("RedMort: could not load other hunters' Relics", err);
@@ -222,8 +238,21 @@ export async function setFlair(on: boolean): Promise<{ ok: true; text: string | 
   return { ok: true, text: r.data.text };
 }
 
-export function setStreakBoard(board: StreakEntry[]) {
-  set(s => ({ ...s, streakBoard: board }));
+/** The streak and today's-fastest boards from a fresh /api/leaderboard. */
+export function setBoards(data: LeaderboardResponse) {
+  set(s => ({
+    ...s,
+    streakBoard: data.streakBoard ?? s.streakBoard,
+    todayBoard: data.todayBoard ?? s.todayBoard,
+    myTodayMs: data.myTodayMs ?? s.myTodayMs,
+    snoo: { ...s.snoo, ...data.snoo },
+  }));
+}
+
+/** The castle is on screen: the server starts this hunter's clock (it keeps the first start if they resume). */
+export function markStarted(h: RelicDef): void {
+  if (!state.loggedIn || progressOf(h).completedAt) return;
+  void post<StartResponse>(`/api/relic/${encodeURIComponent(h.id)}/start`, {});
 }
 
 /** Enter a player's Relic: the server holds the wager (its bounty) until the hunt ends. */
@@ -262,4 +291,16 @@ export async function forgeRelic(title: string, image: string, bounty: number, g
   } catch {
     return { ok: false, message: "The forge could not be reached. Try again." };
   }
+}
+
+/** Post the finished run as a comment from the player's own account (only ever on their request). */
+export async function shareRunComment(
+  relicId: string,
+  timeMs: number,
+  hero: string,
+  message: string,
+): Promise<{ ok: true; permalink: string; reply: boolean } | { ok: false; message: string }> {
+  if (!state.loggedIn) return { ok: false, message: "Log in to Reddit to comment." };
+  const r = await post<ShareResponse>("/api/share", { relicId, timeMs, hero, message });
+  return r.ok ? { ok: true, permalink: r.data.permalink, reply: r.data.reply } : r;
 }

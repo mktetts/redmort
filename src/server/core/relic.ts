@@ -13,9 +13,8 @@ import {
   type HuntProgress,
 } from '../../shared/relic';
 import { BOUNTY_MAX, BOUNTY_MIN, GUARD_PRICE, GUARDS_MAX } from '../../shared/economy';
-import type { HuntReward } from '../../shared/api';
+import type { HuntReward, TimeEntry } from '../../shared/api';
 import { credit, spend } from './wallet';
-import { flairOptIn, setFlairOptIn } from './streak';
 
 /*
  * Redis layout (per subreddit installation):
@@ -25,6 +24,8 @@ import { flairOptIn, setFlairOptIn } from './streak';
  *   redmort:hx:by:<user>                sorted set, member = id, score = createdAt — Relics <user> hid
  *   redmort:run:<user>:<id>             JSON HuntProgress
  *   redmort:solvers:<id>                sorted set, member = username, score = completedAt
+ *   redmort:start:<user>:<id>           when <user> first entered <id>'s castle on this run (ms; set once, 3-day expiry)
+ *   redmort:times:<id>                  sorted set, member = username, score = solve time in ms (start → last shard)
  *   redmort:hx:claim:<id>               who claimed a player Relic's bounty (first to restore it; set once)
  *   redmort:attempt:<user>:<id>         the XP <user> wagered to hunt player Relic <id>, held until they win or fall
  */
@@ -35,6 +36,9 @@ const INDEX = 'redmort:hx:index';
 const byKey = (user: string) => `redmort:hx:by:${user}`;
 const runKey = (user: string, id: string) => `redmort:run:${user}:${id}`;
 const solversKey = (id: string) => `redmort:solvers:${id}`;
+const startKey = (user: string, id: string) => `redmort:start:${user}:${id}`;
+const timesKey = (id: string) => `redmort:times:${id}`;
+const START_TTL = 3 * 24 * 60 * 60;
 const claimKey = (id: string) => `redmort:hx:claim:${id}`;
 const attemptKey = (user: string, id: string) => `redmort:attempt:${user}:${id}`;
 
@@ -95,7 +99,7 @@ export async function startAttempt(user: string, h: RelicDef): Promise<number> {
 
 /** The hunter fell: their progress is lost, and for a player's Relic their wager goes to the hider. */
 export async function failHunt(user: string, h: RelicDef): Promise<{ lostWager: number; to: string | null }> {
-  await redis.del(runKey(user, h.id));
+  await redis.del(runKey(user, h.id), startKey(user, h.id));
   const wager = (await activeWager(user, h)) ?? 0;
   await redis.del(attemptKey(user, h.id));
   if (h.kind === 'player' && h.creator && wager > 0) {
@@ -132,6 +136,10 @@ export async function recordPiece(
   await redis.set(runKey(user, h.id), JSON.stringify(next));
   if (!next.completedAt) return { progress: next };
   await redis.zAdd(solversKey(h.id), { member: user, score: now });
+  // The server's own clock times the run, so a hunter can't report a faster time than they took.
+  const started = Number(await redis.get(startKey(user, h.id)));
+  if (started > 0 && started <= now) await redis.zAdd(timesKey(h.id), { member: user, score: now - started });
+  await redis.del(startKey(user, h.id));
   if (h.kind !== 'player') return { progress: next };
 
   const wager = (await activeWager(user, h)) ?? 0;
@@ -141,6 +149,29 @@ export async function recordPiece(
   const bounty = won ? (h.bounty ?? 0) : 0;
   await credit(user, wager + bounty);
   return { progress: next, reward: { bounty, wagerBack: wager, from: h.creator ?? '' } };
+}
+
+/** The hunter entered the castle: start their clock, unless this run already started (resuming keeps the first time). */
+export async function markStarted(user: string, h: RelicDef, now = Date.now()): Promise<void> {
+  if ((await loadProgress(user, h)).completedAt) return;
+  await redis.set(startKey(user, h.id), String(now), { nx: true });
+  await redis.expire(startKey(user, h.id), START_TTL);
+}
+
+/** The fastest solve times for a Relic (today's daily on the ranks), quickest first, and the viewer's own. */
+export async function fastestSolvers(
+  id: string,
+  viewer: string | null,
+  limit = 10,
+): Promise<{ board: TimeEntry[]; mine: number | null }> {
+  const [rows, mine] = await Promise.all([
+    redis.zRange(timesKey(id), 0, limit - 1, { by: 'rank' }),
+    viewer ? redis.zScore(timesKey(id), viewer) : Promise.resolve(undefined),
+  ]);
+  return {
+    board: rows.map((r, i) => ({ rank: i + 1, username: r.member, timeMs: r.score })),
+    mine: mine ?? null,
+  };
 }
 
 export async function hasRestoredDaily(user: string, now = Date.now()): Promise<boolean> {
@@ -208,91 +239,9 @@ export async function listCommunity(viewer: string | null, limit = 30): Promise<
   return entries.filter((e): e is CommunityEntry => e !== null);
 }
 
-/**
- * Testing aid: forget today's hunt for `user` — their daily progress and the Relic they hid today (if any),
- * so the whole daily → hide flow can be played again. Returns a short description of what was removed.
- */
-export async function resetMyDay(user: string, now = Date.now()): Promise<string> {
-  const day = utcDay(now);
-  const daily = await getDaily(now);
-  const removed: string[] = [];
-
-  for (const id of await hiddenToday(user, now)) {
-    const h = await getRelic(id);
-    removed.push(h ? `hidden Relic "${h.title}" (sealed ${new Date(h.createdAt).toISOString().slice(11, 16)} UTC)` : `a stale record (${id})`);
-    if (h && !h.bountyClaimedBy) await credit(user, (h.bounty ?? 0) + (h.guards ?? 0) * GUARD_PRICE);
-    await redis.del(hxKey(id), solversKey(id), claimKey(id));
-    await redis.zRem(INDEX, [id]);
-    await redis.zRem(byKey(user), [id]);
-  }
-  // Records from the old one-per-day lock, if any survive.
-  const legacy = `redmort:hx:forged:${user}:${day}`;
-  const legacyId = await redis.get(legacy);
-  if (legacyId) {
-    removed.push(`an old hidden-Relic lock (${legacyId})`);
-    await redis.del(legacy);
-  }
-
-  const progress = await loadProgress(user, daily);
-  if (progress.found.length) removed.push(`today's ${progress.found.length}/${pieceCount(daily)} shards`);
-  await redis.del(runKey(user, daily.id));
-  await redis.zRem(solversKey(daily.id), [user]);
-
-  return removed.length ? `Reset u/${user}: removed ${removed.join(' and ')}.` : `Nothing to reset for u/${user} today.`;
-}
-
-/** Remember every player who has opened the game, so a full wipe can find all their keys. */
+/** Remember every player who has opened the game (an index of players, since Devvit Redis has no key scan). */
 export async function registerUser(user: string, now = Date.now()): Promise<void> {
   await redis.zAdd(USERS, { member: user, score: now });
-}
-
-/**
- * Testing aid: delete ALL RedMort game data — every profile, wallet, Relic, hunt, wager, solver list,
- * daily Relic and the leaderboard. Devvit Redis has no key scan, so the keys are rebuilt from the indexes
- * the game keeps (players, hidden Relics, recent days). Bumps the data epoch so tabs left open can't
- * re-upload old progress. The scheduled-post counter is kept, so post numbers stay unique.
- */
-export async function wipeAllData(admin: string, now = Date.now()): Promise<{ players: number; relics: number }> {
-  const forged = (await redis.zRange(INDEX, 0, -1, { by: 'rank' })).map((r) => r.member);
-  const days: string[] = [];
-  for (let d = -2; d <= 120; d++) days.push(utcDay(now - d * 86_400_000));
-  const ids = [...forged, ...days.map((day) => `daily-${day}`)];
-
-  const users = new Set<string>([admin]);
-  for (const key of [USERS, 'redmort:leaderboard:xp', 'redmort:streaks']) {
-    for (const r of await redis.zRange(key, 0, -1, { by: 'rank' })) users.add(r.member);
-  }
-  for (const id of forged) {
-    const raw = await redis.get(hxKey(id));
-    const creator = raw ? (JSON.parse(raw) as RelicDef).creator : undefined;
-    if (creator) users.add(creator);
-  }
-  for (const id of ids) for (const r of await redis.zRange(solversKey(id), 0, -1, { by: 'rank' })) users.add(r.member);
-
-  const del = async (keys: string[]) => {
-    for (let i = 0; i < keys.length; i += 200) await redis.del(...keys.slice(i, i + 200));
-  };
-  await del([
-    ...forged.map(hxKey),
-    ...ids.map(solversKey),
-    ...ids.map(claimKey),
-    ...days.map(dailyKey),
-  ]);
-  for (const u of users) {
-    if (await flairOptIn(u)) await setFlairOptIn(u, false); // also takes the flair off Reddit
-    await del([
-      `redmort:profile:${u}`,
-      `redmort:streak:${u}`,
-      `redmort:wallet:${u}`,
-      byKey(u),
-      ...ids.map((id) => runKey(u, id)),
-      ...ids.map((id) => attemptKey(u, id)),
-      ...days.map((day) => `redmort:hx:forged:${u}:${day}`),
-    ]);
-  }
-  await del([INDEX, 'redmort:leaderboard:xp', 'redmort:streaks', USERS]);
-  await redis.incrBy(EPOCH, 1);
-  return { players: users.size, relics: forged.length };
 }
 
 /** Changes on every full wipe; profile saves carrying an older epoch are refused. */

@@ -1,6 +1,6 @@
 import type { InitResponse, LeaderboardEntry, LeaderboardResponse, SaveProfileResponse } from '../../shared/api';
 import { createDefaultProfile as sharedDefault, type PlayerProfile } from '../../shared/profile';
-import { initHunts, setStreakBoard } from './hunts';
+import { initHunts, setBoards } from './hunts';
 
 /**
  * Player progress lives in the subreddit's Devvit Redis, keyed by the viewer's Reddit username.
@@ -14,14 +14,12 @@ type RedditSession = {
   myRank: number | null;
   leaderboard: LeaderboardEntry[];
   saveState: 'idle' | 'saving' | 'saved' | 'error' | 'guest';
-  /** Testing: may wipe all game data. */
-  admin: boolean;
 };
 
 let profile: PlayerProfile = sharedDefault('Wandering Soul');
 /** The server's data epoch when this tab loaded; a full wipe changes it. */
 let epoch = 0;
-let session: RedditSession = { username: null, subredditName: '', myRank: null, leaderboard: [], saveState: 'guest', admin: false };
+let session: RedditSession = { username: null, subredditName: '', myRank: null, leaderboard: [], saveState: 'guest' };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const patch = (p: Partial<RedditSession>) => {
@@ -50,7 +48,6 @@ export async function hydrateFromServer(): Promise<void> {
       myRank: data.myRank,
       leaderboard: data.leaderboard,
       saveState: data.username ? 'idle' : 'guest',
-      admin: !!data.admin,
     });
   } catch (err) {
     console.error('RedMort: could not load progress, playing offline', err);
@@ -127,27 +124,13 @@ export async function clearProfile(): Promise<void> {
   }
 }
 
-/** Testing (admins only): delete ALL game data on the server, then reload from scratch. */
-export async function wipeAllData(): Promise<{ ok: boolean; message: string }> {
-  if (timer) clearTimeout(timer);
-  dirty = false;
-  try {
-    const res = await fetch('/api/admin/wipe', { method: 'POST' });
-    const data = (await res.json().catch(() => ({}))) as { message?: string; players?: number; relics?: number };
-    if (!res.ok) return { ok: false, message: data.message ?? `HTTP ${res.status}` };
-    return { ok: true, message: `Wiped ${data.players ?? 0} players and ${data.relics ?? 0} hidden Relics.` };
-  } catch {
-    return { ok: false, message: 'The castle could not be reached.' };
-  }
-}
-
 export async function refreshLeaderboard(): Promise<void> {
   try {
     const res = await fetch('/api/leaderboard');
     if (!res.ok) return;
     const data = (await res.json()) as LeaderboardResponse;
     patch({ leaderboard: data.entries, myRank: data.myRank });
-    if (data.streakBoard) setStreakBoard(data.streakBoard);
+    setBoards(data);
   } catch {
     // keep the last board
   }

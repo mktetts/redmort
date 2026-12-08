@@ -57,7 +57,13 @@ function Splash() {
         <ol className="splash-board" aria-label="Top hunters">
           {data.leaderboard.slice(0, 3).map(e => (
             <li key={e.username}>
-              <span className="sb-rank">#{e.rank}</span> u/{e.username} <span className="sb-xp">{e.totalXp} XP</span>
+              <span className="sb-rank">#{e.rank}</span>
+              {data.snoo?.[e.username] ? (
+                <img className="sb-snoo" src={data.snoo[e.username]} alt="" />
+              ) : (
+                <span className="sb-snoo sb-snoo-blank">{e.username.charAt(0).toUpperCase()}</span>
+              )}
+              u/{e.username} <span className="sb-xp">{e.totalXp} XP</span>
             </li>
           ))}
         </ol>

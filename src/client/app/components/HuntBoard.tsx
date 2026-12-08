@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { pieceCount, type CommunityEntry, type RelicDef } from "../../../shared/relic";
 import { refreshCommunity, useHunts } from "../../services/hunts";
+import { Snoo } from "./Snoo";
 
 interface Props {
   onHunt: (h: RelicDef) => void;
@@ -45,7 +46,8 @@ function Entry({ entry, onHunt }: { entry: CommunityEntry; onHunt: (h: RelicDef)
       </div>
       <div className="he-info">
         <div className="he-title">{h.title}</div>
-        <div className="muted">
+        <div className="muted he-by">
+          <Snoo user={h.creator} size={20} />
           u/{h.creator ?? "unknown"} · {solvers} {solvers === 1 ? "hunter has" : "hunters have"} restored it
         </div>
         <div className="he-stakes">

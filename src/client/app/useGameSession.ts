@@ -8,7 +8,7 @@ import { setPieceCanvases } from "../game/pieceTextures";
 import { completionBonus, levelInfo, XP_REWARDS } from "../game/systems/ScoringSystem";
 import { pieceCanvases, renderPicture, slicePieces, type Piece } from "../relic/slice";
 import { createRun, nextPiece } from "../services/gameProgress";
-import { buy, enterHunt, loadHunt, progressOf, reportDeath, reportPiece } from "../services/hunts";
+import { buy, enterHunt, loadHunt, markStarted, progressOf, reportDeath, reportPiece } from "../services/hunts";
 import { clearProfile, createDefaultProfile, loadProfile, saveProfile } from "../services/profileStorage";
 import type { Dungeon, MessageTone, PlayerProfile, RunState, RunSummary } from "../types/game";
 
@@ -168,6 +168,7 @@ export function useGameSession() {
       }),
       // The clock starts when the dungeon is actually on screen, not when it was generated.
       EventBus.on("dungeon:started", ({ seed }) => {
+        if (huntRef.current && runRef.current?.seed === seed) markStarted(huntRef.current.relic);
         if (runRef.current?.seed === seed && !runRef.current.completedAt && runRef.current.spellsCast === 0) {
           setRun(r => ({ ...r, startedAt: Date.now() }));
         }

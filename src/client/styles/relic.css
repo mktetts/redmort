@@ -1382,16 +1382,6 @@ html:root .lobby .book .book-tab .menu-label {
   font-size: 13px;
   letter-spacing: 1.5px;
 }
-html:root .lobby .book .book-wipe {
-  margin-top: auto;
-  padding: 6px 8px;
-  font-size: 10px;
-  letter-spacing: 0.5px;
-}
-html:root .lobby .book .book-wipe .menu-label {
-  font-size: 10px;
-  letter-spacing: 0.5px;
-}
 html:root .book-main {
   min-height: 0;
   overflow-y: auto;
@@ -1441,7 +1431,7 @@ html:root .book-main {
     padding: 6px 0;
     border-radius: 12px;
   }
-  html:root .lobby .book :is(.book-tab, .book-wipe) .menu-label {
+  html:root .lobby .book .book-tab .menu-label {
     display: none;
   }
   html:root .lobby .book .book-tab .menu-icon {
@@ -1616,9 +1606,6 @@ html:root .streak-banner .flair-toggle .ghost-btn {
 html:root .lobby .book .book-flair {
   margin-top: auto;
 }
-html:root .lobby .book .book-flair + .book-wipe {
-  margin-top: 6px;
-}
 html:root .lobby .book .book-flair .ghost-btn {
   width: 100%;
   padding: 6px 8px;
@@ -1687,4 +1674,119 @@ html:root :is(.lobby--phone, .lobby--short) .streak-badge.in-level {
   display: inline-flex;
   padding: 0 6px;
   font-size: 11px;
+}
+
+/* ═══ Snoovatars ═══ */
+html:root .snoo {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  object-fit: contain;
+  object-position: center 20%;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: radial-gradient(circle at 50% 35%, #3b1d14, #140909);
+  border: 1px solid rgba(233, 196, 106, 0.55);
+}
+html:root .snoo-blank {
+  font: 700 12px/1 var(--font-ui);
+  color: #e9c46a;
+}
+html:root .rank-list .rank-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+html:root .he-by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+html:root .lp-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+html:root .lp-name .lp-snoo {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* Victory: share the run as a Reddit comment (an explicit, separate choice). */
+html:root .share-run {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed rgba(138, 28, 18, 0.45);
+  background: rgba(255, 248, 230, 0.35);
+  text-align: left;
+}
+html:root .share-run .sr-head {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+html:root .share-run .sr-head .muted {
+  font-size: 11px;
+}
+html:root .share-run .sr-row {
+  display: flex;
+  gap: 8px;
+}
+html:root .share-run .sr-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(92, 58, 24, 0.45);
+  background: rgba(255, 252, 242, 0.9);
+  color: #2a160c;
+  font: 14px var(--font-body, Georgia, serif);
+}
+html:root .share-run .sr-btn {
+  flex: none;
+  white-space: nowrap;
+}
+html:root .share-run.done {
+  font-weight: 700;
+  color: #2f6d1e;
+  text-align: center;
+  border-style: solid;
+}
+/* Narrow screens: the flair button and the share button each take their own row. */
+@media (max-width: 520px) {
+  html:root .streak-banner {
+    flex-wrap: wrap;
+  }
+  html:root .streak-banner .flair-toggle {
+    flex-basis: 100%;
+  }
+  html:root .streak-banner .flair-toggle .ghost-btn {
+    width: 100%;
+  }
+  html:root .share-run .sr-row {
+    flex-direction: column;
+  }
+  /* Three rank tabs and long usernames on a narrow book page. */
+  html:root .rank-tabs {
+    gap: 5px;
+  }
+  html:root .rank-tabs .ghost-btn {
+    padding: 6px 3px;
+    font-size: 10px;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+  }
+  html:root .lobby .rank-list li {
+    grid-template-columns: 30px 1fr auto;
+    gap: 6px;
+    padding: 7px 4px;
+    font-size: 14px;
+  }
+  html:root .lobby .rank-list li:nth-child(-n + 3) .rank-pos {
+    font-size: 17px;
+  }
+  html:root .rank-list .rank-name {
+    gap: 6px;
+  }
 }

@@ -17,6 +17,16 @@
     "dir": "dist/server",
     "entry": "index.cjs"
   },
+  "permissions": {
+    "redis": true,
+    "reddit": {
+      "enable": true,
+      "scope": "user",
+      "asUser": [
+        "SUBMIT_COMMENT"
+      ]
+    }
+  },
   "menu": {
     "items": [
       {
@@ -25,13 +35,6 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
-      },
-      {
-        "label": "RedMort: reset my day (testing)",
-        "description": "Forget your daily progress and the Relic you hid today, to replay the flow",
-        "location": "subreddit",
-        "forUserType": "moderator",
-        "endpoint": "/internal/menu/reset-my-day"
       }
     ]
   },
@@ -49,7 +52,7 @@
     "tasks": {
       "post-new-hunt": {
         "endpoint": "/internal/scheduler/post-new-hunt",
-        "cron": "0 * * * *"
+        "cron": "0 0 * * *"
       }
     }
   }
