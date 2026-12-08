@@ -85,7 +85,9 @@ export function HomeScreen({ session, onStart, intent = null }: Props) {
       : variant === "phone"
         ? vp.h * (dailyDone ? 0.4 : 0.3)
         : vp.h * (dailyDone ? 0.42 : variant === "tall" ? 0.26 : 0.36);
-  const heroScale = Math.max(3, Math.min(10, Math.floor(Math.min(stageH / 28, (vp.w * 0.4) / 16))));
+  // Landscape phones: the hero shares the middle column (40% of the width) with its two arrows.
+  const stageW = variant === "short" ? vp.w * 0.4 - 100 : vp.w * 0.4;
+  const heroScale = Math.max(3, Math.min(10, Math.floor(Math.min(stageH / 28, stageW / 16))));
 
   useEffect(() => {
     const id = setInterval(() => setTip(t => (t + 1) % TIPS.length), 5000);

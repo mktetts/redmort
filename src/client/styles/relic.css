@@ -1514,17 +1514,20 @@ html:root .stage-row {
   justify-content: center;
   gap: clamp(36px, 7vw, 150px);
 }
-html:root .lobby:not(.lobby--phone):not(.lobby--short) .lobby-stage {
+html:root .lobby:not(.lobby--phone) .lobby-stage {
   justify-content: center;
   gap: 34px;
 }
-html:root body .lobby:not(.lobby--phone):not(.lobby--short) .stage-arrow {
+html:root body .lobby:not(.lobby--phone) .stage-arrow {
   position: relative;
   inset: auto;
   flex: none;
 }
-/* Phones and short screens keep their own arrow placement. */
-html:root :is(.lobby--phone, .lobby--short) .stage-row {
+html:root .lobby--short .stage-row {
+  gap: 8px;
+}
+/* Portrait phones keep their own arrow placement. */
+html:root .lobby--phone .stage-row {
   display: contents;
 }
 
